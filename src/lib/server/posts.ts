@@ -8,6 +8,26 @@ export type { LocalisedPost, Post, PostGroup, PostLang, PostMeta };
 const POSTS_DIR = path.resolve(process.env.CONTENT_DIR ?? 'content/posts');
 const FILE_PATTERN = /^(?<slug>.+)\.(?<lang>hu|en)\.(?<ext>md|markdown|txt)$/i;
 
+/**
+ * The posts that are committed to the repository, embedded at build time.
+ * Serverless hosts (Vercel) have no content directory to read, so they serve
+ * these copies. Locally the filesystem stays the source of truth, which keeps
+ * a freshly uploaded post visible immediately.
+ */
+const BUNDLED = import.meta.glob('/content/posts/*.{md,markdown,txt}', {
+	query: '?raw',
+	import: 'default',
+	eager: true
+}) as Record<string, string>;
+
+function bundledFor(file: string): string | undefined {
+	return BUNDLED[`/content/posts/${file}`];
+}
+
+function bundledFiles(): string[] {
+	return Object.keys(BUNDLED).map((key) => key.slice(key.lastIndexOf('/') + 1));
+}
+
 marked.setOptions({ gfm: true, breaks: false });
 
 /* ----------------------------- frontmatter ----------------------------- */
@@ -107,18 +127,26 @@ async function readPost(file: string): Promise<Post | null> {
 	const lang = match.groups.lang.toLowerCase() as PostLang;
 	const fullPath = path.join(POSTS_DIR, file);
 
-	let raw: string;
-	let stats;
+	let raw: string | undefined;
+	let modified = new Date();
+
 	try {
-		[raw, stats] = await Promise.all([fs.readFile(fullPath, 'utf8'), fs.stat(fullPath)]);
+		const [contents, stats] = await Promise.all([
+			fs.readFile(fullPath, 'utf8'),
+			fs.stat(fullPath)
+		]);
+		raw = contents;
+		modified = stats.mtime;
 	} catch {
-		return null;
+		raw = bundledFor(file);
 	}
+
+	if (!raw) return null;
 
 	const { data, body } = splitFrontmatter(raw);
 	const title = data.title || firstHeading(body) || titleFromSlug(slug);
 	const description = data.description ?? '';
-	const date = normaliseDate(data.date, stats.mtime);
+	const date = normaliseDate(data.date, modified);
 
 	return {
 		slug: data.slug ? slugify(data.slug) : slug,
@@ -140,7 +168,8 @@ async function listFiles(): Promise<string[]> {
 			.filter((entry) => entry.isFile() && FILE_PATTERN.test(entry.name))
 			.map((entry) => entry.name);
 	} catch {
-		return [];
+		// Serverless hosts ship no content directory; use the build-time copies.
+		return bundledFiles();
 	}
 }
 
