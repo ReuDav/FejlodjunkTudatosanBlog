@@ -3,6 +3,6 @@ export const site = {
 	name: 'Fejlődjünk Tudatosan',
 	email: 'hello@example.com',
 	github: 'https://github.com/',
-	linkedin: 'https://www.linkedin.com/',
+	linkedin: 'https://www.linkedin.com/in/reucov-david',
 	location: 'Budapest, HU'
 };

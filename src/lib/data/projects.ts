@@ -19,21 +19,30 @@ export const projects: Project[] = [
 		}
 	},
 	{
-		name: 'Órai feladatbank',
-		href: '#',
-		tags: ['Tananyag', 'Python', 'Algoritmusok'],
+		name: 'Animal Trust',
+		href: 'https://www.animaltrust.org.uk/',
+		tags: ['Next.js', 'TypeScript', 'REST API', 'Strapi CMS'],
 		description: {
-			hu: 'Fokozatosan nehezedő feladatsor kezdő programozó diákoknak, megoldásokkal és tanári jegyzetekkel.',
-			en: 'A gradually harder exercise set for beginner programming students, with solutions and teacher notes.'
+			hu: 'Modern állatorvosi webes platform: Next.js és TypeScript frontend, statikus oldalgenerálás, Strapi CMS és REST API integráció.',
+			en: 'A modern veterinary web platform: Next.js and TypeScript frontend, static site generation, Strapi CMS and REST API integration.'
 		}
 	},
 	{
-		name: 'Interaktív óravázlatok',
-		href: '#',
-		tags: ['HTML', 'Oktatás', 'Design'],
+		name: 'Hellowine',
+		href: 'https://hellowine.com/',
+		tags: ['Angular', 'Laravel', 'MySQL', 'REST API'],
 		description: {
-			hu: 'Böngészőben futó, kipróbálható szemléltető anyagok algoritmusokhoz és hálózati alapokhoz.',
-			en: 'Browser-based, hands-on materials for demonstrating algorithms and networking basics.'
+			hu: 'Borkóstolókat és borélményeket bemutató platform: Angular frontend Laravel backenddel, MySQL adatbázissal, REST API-n keresztül.',
+			en: 'A platform presenting wine tastings and wine experiences: an Angular frontend with a Laravel backend and MySQL database, wired together through a REST API.'
+		}
+	},
+	{
+		name: 'TOPiN',
+		href: 'https://topin.hu/',
+		tags: ['Vue 3', 'Frontend', 'Redesign'],
+		description: {
+			hu: 'A cég weboldalának újratervezése Vue 3-mal, a meglévő tartalom és arculat megtartásával.',
+			en: 'A redesign of the company website with Vue 3, keeping the existing content and brand.'
 		}
 	}
 ];
