@@ -8,6 +8,7 @@ import {
 	type PostLang
 } from '$lib/server/posts';
 import { deleteImage, listImages, saveImage } from '$lib/server/media';
+import { requireSession } from '$lib/server/auth';
 import type { Actions, PageServerLoad } from './$types';
 
 const MAX_FILE_SIZE = 1024 * 1024; // 1 MB
@@ -31,7 +32,9 @@ export const load: PageServerLoad = async () => {
 };
 
 export const actions: Actions = {
-	upload: async ({ request }) => {
+	upload: async ({ request, cookies }) => {
+		requireSession(cookies);
+
 		const form = await request.formData();
 		const fallbackLang: PostLang = form.get('lang')?.toString() === 'en' ? 'en' : 'hu';
 
@@ -103,7 +106,9 @@ export const actions: Actions = {
 		});
 	},
 
-	delete: async ({ request }) => {
+	delete: async ({ request, cookies }) => {
+		requireSession(cookies);
+
 		const form = await request.formData();
 		const slug = form.get('slug')?.toString() ?? '';
 		const langRaw = form.get('lang')?.toString();
@@ -122,7 +127,9 @@ export const actions: Actions = {
 		return result({ success: `Törölve: ${removed} fájl.` });
 	},
 
-	uploadImage: async ({ request }) => {
+	uploadImage: async ({ request, cookies }) => {
+		requireSession(cookies);
+
 		const form = await request.formData();
 		const files = form
 			.getAll('images')
@@ -153,7 +160,9 @@ export const actions: Actions = {
 		});
 	},
 
-	deleteImage: async ({ request }) => {
+	deleteImage: async ({ request, cookies }) => {
+		requireSession(cookies);
+
 		const form = await request.formData();
 		const name = form.get('name')?.toString() ?? '';
 

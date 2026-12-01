@@ -8,7 +8,7 @@
     "prepare": "svelte-kit sync",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "node build",
+    		"start": "node serve.js",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
   },

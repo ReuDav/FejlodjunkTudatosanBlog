@@ -1,4 +1,5 @@
 import { env } from '$env/dynamic/private';
+import { redirect } from '@sveltejs/kit';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 
@@ -30,6 +31,16 @@ export function verifyCredentials(username: string, password: string): boolean {
 	const userOk = safeEqual(username.trim(), USERNAME);
 	const passwordOk = safeEqual(password, PASSWORD);
 	return userOk && passwordOk;
+}
+
+/**
+ * Form actions are not covered by the admin layout load, so every write has to
+ * check the session itself. Redirecting keeps the plain HTML form working.
+ */
+export function requireSession(cookies: Cookies): void {
+	if (!isLoggedIn(cookies)) {
+		redirect(303, '/admin/login');
+	}
 }
 
 export function startSession(cookies: Cookies): void {
@@ -66,5 +77,7 @@ export function endSession(cookies: Cookies): void {
 export function safeRedirect(target: string | null | undefined, fallback = '/admin'): string {
 	if (!target) return fallback;
 	if (!target.startsWith('/') || target.startsWith('//') || target.startsWith('/\\')) return fallback;
+	// Control characters would end up in the Location header (and break the response).
+	if (/[\u0000-\u001f\u007f]/.test(target)) return fallback;
 	return target;
 }
