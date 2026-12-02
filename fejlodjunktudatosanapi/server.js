@@ -20,36 +20,29 @@ if (API_TOKEN.length < 24) {
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
+// One proxy hop (Railway's edge) sets X-Forwarded-For; trusting more would let
+// a client pick its own rate-limit key.
+app.set('trust proxy', 1);
 app.use(express.json({ limit: MAX_BODY_BYTES }));
 
 // --- hitelesítés: Bearer token, időzítés-biztos összehasonlítás, hibás próbák lassítása
-const FAIL_WINDOW_MS = 10 * 60 * 1000;
-const FAIL_LIMIT = 10;
-const failures = new Map();
+// A limit szándékosan globális, nem címenkénti: az API-nak egyetlen tokenje van,
+// és néhány kimenő címről hívják, így a címenkénti számlálót egy hamisított
+// X-Forwarded-For megkerülné, és a valódi admint is kizárhatná.
+const FAIL_WINDOW_MS = 60 * 1000;
+const FAIL_LIMIT = 30;
+let failWindow = { start: 0, count: 0 };
 
-function clientKey(req) {
-	return req.ip ?? 'unknown';
+function tooManyFailures() {
+	const now = Date.now();
+	if (now - failWindow.start > FAIL_WINDOW_MS) failWindow = { start: now, count: 0 };
+	return failWindow.count >= FAIL_LIMIT;
 }
 
-function throttled(req) {
-	const entry = failures.get(clientKey(req));
-	if (!entry) return false;
-	if (Date.now() - entry.first > FAIL_WINDOW_MS) {
-		failures.delete(clientKey(req));
-		return false;
-	}
-	return entry.count >= FAIL_LIMIT;
-}
-
-function noteFailure(req) {
-	const key = clientKey(req);
-	const entry = failures.get(key);
-	if (!entry || Date.now() - entry.first > FAIL_WINDOW_MS) {
-		failures.set(key, { first: Date.now(), count: 1 });
-	} else {
-		entry.count += 1;
-	}
+function noteFailure() {
+	const now = Date.now();
+	if (now - failWindow.start > FAIL_WINDOW_MS) failWindow = { start: now, count: 0 };
+	failWindow.count += 1;
 }
 
 function sameToken(a, b) {
@@ -59,15 +52,17 @@ function sameToken(a, b) {
 }
 
 function requireToken(req, res, next) {
-	if (throttled(req)) return res.status(429).json({ error: 'túl sok próbálkozás' });
 	const header = req.get('authorization') ?? '';
 	const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-	if (!token || !sameToken(token, API_TOKEN)) {
-		noteFailure(req);
-		return res.status(401).json({ error: 'hitelesítés szükséges' });
-	}
-	failures.delete(clientKey(req));
-	next();
+
+	// A correct token is never throttled: failed attempts must not lock the
+	// admin out.
+	if (token && sameToken(token, API_TOKEN)) return next();
+
+	if (tooManyFailures()) return res.status(429).json({ error: 'túl sok próbálkozás' });
+
+	noteFailure();
+	res.status(401).json({ error: 'hitelesítés szükséges' });
 }
 
 // --- tárolás: egy JSON fájl nyelvenként, /data/posts/<slug>.<lang>.json
@@ -115,6 +110,23 @@ function parseLang(value) {
 	return { lang: value, error: null };
 }
 
+/** Reject 2026-13-99 and 2026-02-30, which the shape alone would let through. */
+function isCalendarDate(value) {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+	if (!match) return false;
+
+	const year = Number(match[1]);
+	const month = Number(match[2]);
+	const day = Number(match[3]);
+	const parsed = new Date(Date.UTC(year, month - 1, day));
+
+	return (
+		parsed.getUTCFullYear() === year &&
+		parsed.getUTCMonth() === month - 1 &&
+		parsed.getUTCDate() === day
+	);
+}
+
 function validate(input) {
 	if (!input || typeof input !== 'object') return 'JSON törzs kell';
 
@@ -124,8 +136,8 @@ function validate(input) {
 		return 'title: 3–200 karakter';
 	}
 	if (typeof lang !== 'string' || !LANGS.has(lang)) return 'lang: hu vagy en';
-	if (date !== undefined && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
-		return 'date: YYYY-MM-DD';
+	if (date !== undefined && (typeof date !== 'string' || !isCalendarDate(date))) {
+		return 'date: valós YYYY-MM-DD';
 	}
 	if (description !== undefined && (typeof description !== 'string' || description.length > 500)) {
 		return 'description: max 500 karakter';
