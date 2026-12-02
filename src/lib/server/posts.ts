@@ -30,6 +30,62 @@ function bundledFiles(): string[] {
 
 marked.setOptions({ gfm: true, breaks: false });
 
+/**
+ * Rendering happens on every list request, so the HTML is cached per file
+ * revision. Marked slows down badly on some inputs (long emphasis runs), which
+ * would otherwise let one post stall every page view.
+ */
+const RENDER_CACHE_LIMIT = 200;
+const renderCache = new Map<string, string>();
+
+/** Above this a document is rejected at upload time instead of on each request. */
+const RENDER_BUDGET_MS = 1500;
+
+const HTML_ESCAPES: Record<string, string> = {
+	'&': '&amp;',
+	'<': '&lt;',
+	'>': '&gt;',
+	'"': '&quot;',
+	"'": '&#39;'
+};
+
+function escapeHtml(value: string): string {
+	return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+}
+
+async function renderHtml(key: string, body: string): Promise<string> {
+	const cached = renderCache.get(key);
+	if (cached !== undefined) return cached;
+
+	let html: string;
+	try {
+		html = await marked.parse(body, { async: true });
+	} catch (error) {
+		// Deeply nested lists and quotes can exhaust the parser; show the source
+		// instead of failing the whole page.
+		console.error('Markdown render failed', error);
+		html = `<pre>${escapeHtml(body)}</pre>`;
+	}
+
+	if (renderCache.size >= RENDER_CACHE_LIMIT) renderCache.clear();
+	renderCache.set(key, html);
+
+	return html;
+}
+
+/** Reject documents that marked needs too long to render (a cheap DoS vector). */
+export async function exceedsRenderBudget(body: string): Promise<boolean> {
+	const started = performance.now();
+
+	try {
+		await marked.parse(body, { async: true });
+	} catch {
+		return true;
+	}
+
+	return performance.now() - started > RENDER_BUDGET_MS;
+}
+
 /* ----------------------------- frontmatter ----------------------------- */
 
 type Frontmatter = Record<string, string>;
@@ -129,6 +185,7 @@ async function readPost(file: string): Promise<Post | null> {
 
 	let raw: string | undefined;
 	let modified = new Date();
+	let revision = 'bundled';
 
 	try {
 		const [contents, stats] = await Promise.all([
@@ -137,6 +194,7 @@ async function readPost(file: string): Promise<Post | null> {
 		]);
 		raw = contents;
 		modified = stats.mtime;
+		revision = `${stats.mtimeMs}:${stats.size}`;
 	} catch {
 		raw = bundledFor(file);
 	}
@@ -157,7 +215,7 @@ async function readPost(file: string): Promise<Post | null> {
 		tags: parseTags(data.tags),
 		minutes: countMinutes(body),
 		file,
-		html: await marked.parse(body, { async: true })
+		html: await renderHtml(`${file}:${revision}`, body)
 	};
 }
 

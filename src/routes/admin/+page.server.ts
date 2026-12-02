@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import {
 	deletePost,
+	exceedsRenderBudget,
 	getPostGroups,
 	parseUploadedPost,
 	savePost,
@@ -67,6 +68,16 @@ export const actions: Actions = {
 			}
 
 			const parsed = parseUploadedPost(file.name, raw);
+
+			// Pathological markdown (huge emphasis runs, deep nesting) makes the
+			// parser quadratic or throw, so it is refused here rather than on every
+			// request the post is listed.
+			if (await exceedsRenderBudget(parsed.body)) {
+				warnings.push(
+					`${file.name}: a bejegyzés szerkezete túl bonyolult (a feldolgozás túl lassú), ezért nem töltöttem fel.`
+				);
+				continue;
+			}
 			const lang: PostLang = parsed.lang ?? fallbackLang;
 			const title = (parsed.title || 'Cím nélküli bejegyzés').trim();
 			const slug = parsed.slug || slugify(title);
