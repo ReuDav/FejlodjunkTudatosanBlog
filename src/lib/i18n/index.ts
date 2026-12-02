@@ -68,6 +68,10 @@ const hu = {
 	'contact.intro':
 		'A legjobb mód, ha e-mailt írsz. Nyitott vagyok szakmai beszélgetésre, tananyag-ötletekre és visszajelzésre.',
 
+	'admin.offline.title': 'Az admin itt nem érhető el',
+	'admin.offline.text':
+		'Ez az oldal csak a publikus blogot szolgálja ki: a Vercelen nincs írható fájlrendszer, ezért a feltöltött bejegyzés nem tudna megmaradni. Az admin a számítógépen futó szerveren működik: ott indítsd el az npm run dev (fejlesztés) vagy az npm start (helyi build) parancsot, és nyisd meg a http://localhost:5173/admin/login vagy a http://localhost:3000/admin/login címet. A belépéshez a .env fájlban lévő ADMIN_USERNAME és ADMIN_PASSWORD kell.',
+
 	'footer.note': 'Készült SvelteKittel, saját tartalomkezeléssel.',
 	'footer.top': 'Vissza a tetejére',
 
@@ -138,6 +142,10 @@ const en: Record<MessageKey, string> = {
 	'contact.title': 'Contact',
 	'contact.intro':
 		'The best way to reach me is email. I am open to conversations about teaching, material ideas and feedback.',
+
+	'admin.offline.title': 'The admin is not available here',
+	'admin.offline.text':
+		'This site only serves the public blog: Vercel has a read-only filesystem, so an uploaded post could not persist. The admin runs on the server on your computer: start npm run dev (development) or npm start (local build) there, and open http://localhost:5173/admin/login or http://localhost:3000/admin/login. Signing in needs ADMIN_USERNAME and ADMIN_PASSWORD from the .env file.',
 
 	'footer.note': 'Built with SvelteKit and its own little content pipeline.',
 	'footer.top': 'Back to top',
