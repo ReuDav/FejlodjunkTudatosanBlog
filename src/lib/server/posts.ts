@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import type { LocalisedPost, Post, PostGroup, PostLang, PostMeta } from '$lib/types';
+import { deleteRemotePost, listRemotePosts, remoteConfigured, saveRemotePost } from './blogApi';
 
 export type { LocalisedPost, Post, PostGroup, PostLang, PostMeta };
 
@@ -231,14 +232,58 @@ async function listFiles(): Promise<string[]> {
 	}
 }
 
-/** Every post in both languages, newest first. */
-export async function getAllPosts(): Promise<Post[]> {
-	const files = await listFiles();
-	const posts = await Promise.all(files.map((file) => readPost(file)));
+/** Posts stored in the Railway API, rendered like the file-backed ones. */
+async function readRemotePosts(): Promise<Post[]> {
+	const remote = await listRemotePosts();
+	if (!remote) return [];
 
-	return posts
-		.filter((post): post is Post => post !== null)
-		.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+	const posts: Post[] = [];
+
+	for (const item of remote) {
+		if (typeof item?.slug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(item.slug)) continue;
+		if (item.lang !== 'hu' && item.lang !== 'en') continue;
+		if (typeof item.title !== 'string' || typeof item.body !== 'string') continue;
+		if (!item.body.trim()) continue;
+
+		const file = `${item.slug}.${item.lang}.md`;
+		const revision = item.updatedAt ?? item.date ?? '';
+
+		posts.push({
+			slug: item.slug,
+			lang: item.lang,
+			title: item.title,
+			description: typeof item.description === 'string' ? item.description : '',
+			date: normaliseDate(item.date, new Date()),
+			tags: Array.isArray(item.tags)
+				? item.tags.filter((tag): tag is string => typeof tag === 'string')
+				: [],
+			minutes: countMinutes(item.body),
+			file,
+			html: await renderHtml(`remote:${file}:${revision}`, item.body)
+		});
+	}
+
+	return posts;
+}
+
+/**
+ * Every post in both languages, newest first. The API holds what the admin
+ * saved; the bundled/disk copies stay as a fallback, and an API copy replaces
+ * the file of the same slug and language.
+ */
+export async function getAllPosts(): Promise<Post[]> {
+	const [files, remote] = await Promise.all([listFiles(), readRemotePosts()]);
+	const local = await Promise.all(files.map((file) => readPost(file)));
+
+	const byKey = new Map<string, Post>();
+	for (const post of local) {
+		if (post) byKey.set(`${post.slug}:${post.lang}`, post);
+	}
+	for (const post of remote) byKey.set(`${post.slug}:${post.lang}`, post);
+
+	return [...byKey.values()].sort(
+		(a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title)
+	);
 }
 
 /** Posts grouped by slug so a translated pair shows up as one entry. */
@@ -314,10 +359,26 @@ export type SaveInput = {
 };
 
 export async function savePost(input: SaveInput): Promise<string> {
-	await fs.mkdir(POSTS_DIR, { recursive: true });
-
 	const slug = slugify(input.slug) || slugify(input.title) || `bejegyzes-${Date.now()}`;
 	const fileName = `${slug}.${input.lang}.md`;
+
+	// With the API configured it is the store; the disk stays the source for a
+	// machine without one (and for posts that live in git).
+	if (remoteConfigured()) {
+		await saveRemotePost({
+			slug,
+			lang: input.lang,
+			title: input.title,
+			description: input.description,
+			date: normaliseDate(input.date, new Date()),
+			tags: input.tags ?? [],
+			body: input.body.trim()
+		});
+
+		return fileName;
+	}
+
+	await fs.mkdir(POSTS_DIR, { recursive: true });
 	const frontmatter = [
 		'---',
 		`title: ${JSON.stringify(input.title)}`,
@@ -341,10 +402,19 @@ export async function savePost(input: SaveInput): Promise<string> {
 	return fileName;
 }
 
-/** Delete one language of a post, or every file of the slug. */
+/** Delete one language of a post, or every version of the slug. */
 export async function deletePost(slug: string, lang?: PostLang): Promise<number> {
-	const files = await listFiles();
 	let removed = 0;
+
+	if (remoteConfigured()) {
+		try {
+			removed += await deleteRemotePost(slug, lang);
+		} catch (error) {
+			console.error('blog API: a törlés nem sikerült', error);
+		}
+	}
+
+	const files = await listFiles();
 
 	for (const file of files) {
 		const match = file.match(FILE_PATTERN);
@@ -352,8 +422,12 @@ export async function deletePost(slug: string, lang?: PostLang): Promise<number>
 		if (match.groups.slug !== slug) continue;
 		if (lang && match.groups.lang.toLowerCase() !== lang) continue;
 
-		await fs.rm(path.join(POSTS_DIR, file), { force: true });
-		removed += 1;
+		try {
+			await fs.rm(path.join(POSTS_DIR, file), { force: true });
+			removed += 1;
+		} catch {
+			// The deployed bundle is read-only; nothing to remove on disk.
+		}
 	}
 
 	return removed;
