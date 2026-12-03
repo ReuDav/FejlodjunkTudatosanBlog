@@ -13,3 +13,7 @@ vite.config.ts.timestamp-*
 # Uploaded post images (the admin writes these locally; the API stores the
 # copies the deployed blog serves).
 content/media/
+
+# Locally generated Lighthouse reports (several MB of HTML snapshots).
+.unlighthouse/
+.unlighthouse-final/
