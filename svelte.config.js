@@ -14,14 +14,17 @@ const config = {
 		// Inline scripts are hashed by the kit itself, so script-src stays
 		// without 'unsafe-inline'. Inline style *attributes* are used by the
 		// markup; they cannot run code, hence style-src keeps 'unsafe-inline'.
+		// 'blob:' is needed by the 3D model viewer: the GLB embeds its
+		// textures, and three.js decodes them through blob: URLs that only
+		// our own page code creates.
 		csp: {
 			mode: 'auto',
 			directives: {
 				'default-src': ['self'],
 				'script-src': ['self'],
 				'style-src': ['self', 'unsafe-inline'],
-				'img-src': ['self'],
-				'connect-src': ['self', 'ws:', 'wss:'],
+				'img-src': ['self', 'blob:'],
+				'connect-src': ['self', 'blob:', 'ws:', 'wss:'],
 				'object-src': ['none'],
 				'base-uri': ['self'],
 				'form-action': ['self'],

@@ -7,9 +7,9 @@
     "dev": "vite dev",
     "prepare": "svelte-kit sync",
     "build": "vite build",
-    		"preview": "vite preview",
-		"pentest": "npm run build && node scripts/pentest.mjs",
-    		"start": "node serve.js",
+    "preview": "vite preview",
+    "pentest": "npm run build && node scripts/pentest.mjs",
+    "start": "node serve.js",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
   },
@@ -20,6 +20,7 @@
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.4",
+    "@types/three": "^0.187.0",
     "svelte": "^5.59.2",
     "svelte-check": "^4.7.9",
     "tailwindcss": "^4.3.5",
@@ -27,6 +28,7 @@
     "vite": "^6.4.6"
   },
   "dependencies": {
-    "marked": "^18.4.0"
+    "marked": "^18.4.0",
+    "three": "^0.187.0"
   }
 }

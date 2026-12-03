@@ -2,6 +2,7 @@
 	import { tr } from '$lib/i18n/ui';
 	import { site } from '$lib/data/site';
 	import PostCard from '$lib/components/PostCard.svelte';
+	import ModelViewer from '$lib/components/ModelViewer.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -12,23 +13,36 @@
 </svelte:head>
 
 <section class="wrap pb-10 pt-12 sm:pb-14 sm:pt-20">
-	<p class="eyebrow">{tr('hero.eyebrow')}</p>
-	<h1 class="max-w-[24ch] text-[clamp(1.7rem,5vw,3.2rem)]">{tr('hero.title')}</h1>
-	<p class="lead mt-4">{tr('hero.intro')}</p>
+	<div
+		class="grid items-center gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_21rem]"
+	>
+		<div>
+			<p class="eyebrow">{tr('hero.eyebrow')}</p>
+			<h1 class="max-w-[24ch] text-[clamp(1.7rem,5vw,3.2rem)]">{tr('hero.title')}</h1>
+			<p class="lead mt-4">{tr('hero.intro')}</p>
 
-	<div class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[0.92rem]">
-		<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/blog"
-			>{tr('hero.cta.blog')} →</a
+			<div class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[0.92rem]">
+				<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/blog"
+					>{tr('hero.cta.blog')} →</a
+				>
+				<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/rolam"
+					>{tr('nav.about')} →</a
+				>
+				<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/projektek"
+					>{tr('nav.projects')} →</a
+				>
+				<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/kapcsolat"
+					>{tr('nav.contact')} →</a
+				>
+			</div>
+		</div>
+
+		<!-- Decorative potted plant: a hover or a held finger speeds the spin up. -->
+		<div
+			class="mx-auto aspect-square w-full max-w-[16rem] sm:max-w-[19rem] lg:max-w-[21rem] lg:justify-self-end"
 		>
-		<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/rolam"
-			>{tr('nav.about')} →</a
-		>
-		<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/projektek"
-			>{tr('nav.projects')} →</a
-		>
-		<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/kapcsolat"
-			>{tr('nav.contact')} →</a
-		>
+			<ModelViewer />
+		</div>
 	</div>
 </section>
 
