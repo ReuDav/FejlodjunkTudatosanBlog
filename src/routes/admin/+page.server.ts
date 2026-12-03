@@ -9,10 +9,12 @@ import {
 	type PostLang
 } from '$lib/server/posts';
 import { deleteImage, listImages, saveImage } from '$lib/server/media';
-import { requireSession } from '$lib/server/auth';
+import { credentialWarnings, requireSession } from '$lib/server/auth';
+import { isValidSlug } from '$lib/server/validate';
 import type { Actions, PageServerLoad } from './$types';
 
 const MAX_FILE_SIZE = 1024 * 1024; // 1 MB
+const MAX_FILES = 20; // per request, so one submit cannot fill the disk or the API
 const ALLOWED = /\.(md|markdown|txt)$/i;
 
 type UploadResult = {
@@ -29,7 +31,7 @@ function result(partial: Partial<UploadResult>): UploadResult {
 
 export const load: PageServerLoad = async () => {
 	const [groups, images] = await Promise.all([getPostGroups(), listImages()]);
-	return { groups, images };
+	return { groups, images, warnings: credentialWarnings() };
 };
 
 export const actions: Actions = {
@@ -41,7 +43,8 @@ export const actions: Actions = {
 
 		const files = form
 			.getAll('files')
-			.filter((entry): entry is File => entry instanceof File && entry.size > 0);
+			.filter((entry): entry is File => entry instanceof File && entry.size > 0)
+			.slice(0, MAX_FILES);
 
 		if (files.length === 0) {
 			return fail(400, result({ error: 'Nincs kiválasztott fájl.' }));
@@ -129,6 +132,12 @@ export const actions: Actions = {
 			return fail(400, result({ error: 'Hiányzó bejegyzés azonosító.' }));
 		}
 
+		// The slug becomes a file name, so anything outside the slug alphabet is
+		// rejected before it reaches the filesystem or the API.
+		if (!isValidSlug(slug)) {
+			return fail(400, result({ error: 'Érvénytelen bejegyzés azonosító.' }));
+		}
+
 		const removed = await deletePost(slug, lang);
 
 		if (removed === 0) {
@@ -144,7 +153,8 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const files = form
 			.getAll('images')
-			.filter((entry): entry is File => entry instanceof File && entry.size > 0);
+			.filter((entry): entry is File => entry instanceof File && entry.size > 0)
+			.slice(0, MAX_FILES);
 
 		if (files.length === 0) {
 			return fail(400, result({ error: 'Nincs kiválasztott kép.' }));

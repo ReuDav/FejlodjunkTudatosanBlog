@@ -4,6 +4,13 @@ import { marked } from 'marked';
 import { env } from '$env/dynamic/private';
 import type { LocalisedPost, Post, PostGroup, PostLang, PostMeta } from '$lib/types';
 import { deleteRemotePost, listRemotePosts, remoteConfigured, saveRemotePost } from './blogApi';
+import {
+	MAX_BODY_LENGTH,
+	MAX_DESCRIPTION_LENGTH,
+	MAX_TITLE_LENGTH,
+	cleanTags,
+	text
+} from './validate';
 
 export type { LocalisedPost, Post, PostGroup, PostLang, PostMeta };
 
@@ -33,6 +40,34 @@ function bundledFiles(): string[] {
 }
 
 marked.setOptions({ gfm: true, breaks: false });
+
+/**
+ * A link is kept only when it starts with a scheme or path the page may use.
+ * Testing the prefix (instead of decoding entities and parsing the scheme) is
+ * both smaller and stricter: "javascript:" cannot start with "https://".
+ */
+const SAFE_LINK_PREFIX = /^(?:https?:\/\/|mailto:|tel:|\/|#)/i;
+
+function isSafeLink(raw: string): boolean {
+	const url = raw.trim();
+	return !url || SAFE_LINK_PREFIX.test(url);
+}
+
+// The layout inserts this HTML with {@html}, and marked passes raw tags through
+// unchanged, so a post containing <script> would run on the public page. Raw
+// HTML is shown as text and links with an executable scheme are emptied.
+marked.use({
+	walkTokens(token) {
+		if (token.type === 'link' || token.type === 'image') {
+			if (typeof token.href === 'string' && !isSafeLink(token.href)) token.href = '';
+		}
+	},
+	renderer: {
+		html(token: { raw?: string; text?: string }) {
+			return escapeHtml(token.raw ?? token.text ?? '');
+		}
+	}
+});
 
 /**
  * Rendering happens on every list request, so the HTML is cached per file
@@ -365,17 +400,24 @@ export async function savePost(input: SaveInput): Promise<string> {
 	const slug = slugify(input.slug) || slugify(input.title) || `bejegyzes-${Date.now()}`;
 	const fileName = `${slug}.${input.lang}.md`;
 
+	// The action validates too, but this is the last place before the filesystem
+	// and the API, so the values are clamped here as well.
+	const title = text(input.title, MAX_TITLE_LENGTH) || 'Cím nélküli bejegyzés';
+	const description = text(input.description, MAX_DESCRIPTION_LENGTH);
+	const tags = cleanTags(input.tags);
+	const body = text(input.body, MAX_BODY_LENGTH);
+
 	// With the API configured it is the store; the disk stays the source for a
 	// machine without one (and for posts that live in git).
 	if (remoteConfigured()) {
 		await saveRemotePost({
 			slug,
 			lang: input.lang,
-			title: input.title,
-			description: input.description,
+			title,
+			description,
 			date: normaliseDate(input.date, new Date()),
-			tags: input.tags ?? [],
-			body: input.body.trim()
+			tags,
+			body
 		});
 
 		return fileName;
@@ -384,17 +426,17 @@ export async function savePost(input: SaveInput): Promise<string> {
 	await fs.mkdir(POSTS_DIR, { recursive: true });
 	const frontmatter = [
 		'---',
-		`title: ${JSON.stringify(input.title)}`,
-		...(input.description ? [`description: ${JSON.stringify(input.description)}`] : []),
+		`title: ${JSON.stringify(title)}`,
+		...(description ? [`description: ${JSON.stringify(description)}`] : []),
 		`date: ${normaliseDate(input.date, new Date())}`,
-		...(input.tags?.length ? [`tags: [${input.tags.join(', ')}]`] : []),
+		...(tags.length ? [`tags: [${tags.join(', ')}]`] : []),
 		'---',
 		''
 	].join('\n');
 
 	const target = path.join(POSTS_DIR, fileName);
 	const temp = `${target}.tmp`;
-	await fs.writeFile(temp, `${frontmatter}\n${input.body.trim()}\n`, 'utf8');
+	await fs.writeFile(temp, `${frontmatter}\n${body}\n`, 'utf8');
 	await fs.rename(temp, target);
 
 	// Remove same slug/kind files with other extensions so a re-upload replaces them.

@@ -10,6 +10,19 @@ const USERNAME = env.ADMIN_USERNAME ?? 'admin';
 const PASSWORD = env.ADMIN_PASSWORD ?? '';
 const SECRET = env.AUTH_SECRET ?? '';
 
+const MIN_PASSWORD_LENGTH = 12;
+const MIN_SECRET_LENGTH = 16;
+const COMMON_PASSWORDS = new Set([
+	'admin',
+	'password',
+	'password123',
+	'jelszo',
+	'jelszó',
+	'123456',
+	'changeme',
+	'valtoztasd-meg'
+]);
+
 /** Login is only possible when credentials and a signing secret are configured. */
 export function isAuthConfigured(): boolean {
 	return PASSWORD.length > 0 && SECRET.length > 0;
@@ -43,14 +56,40 @@ export function requireSession(cookies: Cookies): void {
 	}
 }
 
-export function startSession(cookies: Cookies): void {
+/**
+ * Weak credentials are reported to the owner instead of blocking the login:
+ * a hard failure here would lock somebody out of their own admin.
+ */
+export function credentialWarnings(): string[] {
+	const warnings: string[] = [];
+	if (!isAuthConfigured()) return warnings;
+
+	if (PASSWORD.length < MIN_PASSWORD_LENGTH) {
+		warnings.push(`Az ADMIN_PASSWORD rövid: legalább ${MIN_PASSWORD_LENGTH} karakter ajánlott.`);
+	}
+	if (COMMON_PASSWORDS.has(PASSWORD.toLowerCase())) {
+		warnings.push('Az ADMIN_PASSWORD egy könnyen kitalálható szó, cseréld le.');
+	}
+	if (SECRET.length < MIN_SECRET_LENGTH) {
+		warnings.push(`Az AUTH_SECRET rövid: legalább ${MIN_SECRET_LENGTH} karakter ajánlott.`);
+	}
+
+	return warnings;
+}
+
+/**
+ * The cookie is Secure whenever the page itself was served over HTTPS. Tying it
+ * to NODE_ENV would either drop the flag in production builds or make the
+ * local plain-HTTP admin unable to log in.
+ */
+export function startSession(cookies: Cookies, secure: boolean): void {
 	const expires = Date.now() + SESSION_TTL_MS;
 	const payload = `${expires}`;
 	cookies.set(SESSION_COOKIE, `${payload}.${sign(payload)}`, {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax',
-		secure: env.NODE_ENV === 'production',
+		secure,
 		maxAge: Math.floor(SESSION_TTL_MS / 1000)
 	});
 }

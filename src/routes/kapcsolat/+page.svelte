@@ -26,14 +26,14 @@
 				<a
 					class="block py-3.5 text-[0.98rem] no-underline hover:text-accent"
 					href={site.github}
-					rel="noreferrer">GitHub</a
+					rel="noopener noreferrer">GitHub</a
 				>
 			</li>
 			<li class="border-b border-line">
 				<a
 					class="block py-3.5 text-[0.98rem] no-underline hover:text-accent"
 					href={site.linkedin}
-					rel="noreferrer">LinkedIn</a
+					rel="noopener noreferrer">LinkedIn</a
 				>
 			</li>
 		</ul>

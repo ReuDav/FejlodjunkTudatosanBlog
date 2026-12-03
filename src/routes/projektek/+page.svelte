@@ -26,6 +26,7 @@
 					<a
 						class="group flex flex-col gap-1 border-b border-line py-5 text-inherit no-underline hover:text-inherit"
 						href={project.href}
+						rel="noopener noreferrer"
 					>
 						<span class="flex items-baseline justify-between gap-4">
 							<span

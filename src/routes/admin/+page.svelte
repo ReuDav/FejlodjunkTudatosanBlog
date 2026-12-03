@@ -38,6 +38,16 @@
 			{form.error}
 		</p>
 	{/if}
+	{#if data.warnings.length > 0}
+		<ul
+			class="mb-4 list-disc rounded-md border border-[#e6d5a8] bg-[#fbf3e0] py-2 pl-8 pr-4 text-[0.85rem] text-[#6b5320]"
+			role="status"
+		>
+			{#each data.warnings as warning (warning)}
+				<li>{warning}</li>
+			{/each}
+		</ul>
+	{/if}
 	{#if form?.warnings && form.warnings.length > 0}
 		<ul class="mb-4 list-disc rounded-md border border-[#e6d5a8] bg-[#fbf3e0] py-2 pl-8 pr-4 text-[0.85rem] text-[#6b5320]">
 			{#each form.warnings as warning (warning)}

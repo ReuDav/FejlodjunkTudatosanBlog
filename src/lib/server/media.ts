@@ -48,6 +48,44 @@ export function isImageName(name: string): boolean {
 	return Boolean(mimeFor(name));
 }
 
+/**
+ * The bytes have to match the extension: the file is served from /media with
+ * that content type, so a renamed script or SVG must not be stored as a png.
+ */
+function sniffImageType(data: ArrayBuffer): string | null {
+	const bytes = new Uint8Array(data);
+	const ascii = (offset: number, length: number) =>
+		String.fromCharCode(...bytes.slice(offset, offset + length));
+
+	if (
+		bytes.length >= 8 &&
+		bytes[0] === 0x89 &&
+		bytes[1] === 0x50 &&
+		bytes[2] === 0x4e &&
+		bytes[3] === 0x47 &&
+		bytes[4] === 0x0d &&
+		bytes[5] === 0x0a &&
+		bytes[6] === 0x1a &&
+		bytes[7] === 0x0a
+	) {
+		return 'image/png';
+	}
+
+	if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+		return 'image/jpeg';
+	}
+
+	if (bytes.length >= 6 && /^GIF8[79]a$/.test(ascii(0, 6))) return 'image/gif';
+
+	if (bytes.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
+
+	if (bytes.length >= 12 && ascii(4, 4) === 'ftyp' && /^avi[fs]$/.test(ascii(8, 4))) {
+		return 'image/avif';
+	}
+
+	return null;
+}
+
 function extensionOf(fileName: string): string {
 	const ext = path.extname(fileName).toLowerCase();
 	if (!MIME_BY_EXT[ext]) {
@@ -111,6 +149,11 @@ export async function saveImage(file: File): Promise<string> {
 	const base = slugify(path.basename(file.name, path.extname(file.name))) || 'kep';
 	const name = `${base}-${Date.now().toString(36)}${ext}`;
 	const data = await file.arrayBuffer();
+	const declared = mimeFor(name);
+
+	if (!declared || sniffImageType(data) !== declared) {
+		throw new Error('a fájl tartalma nem egyezik a kiterjesztésével');
+	}
 
 	if (remoteConfigured()) {
 		await saveRemoteImage(name, data, mimeFor(name) ?? 'application/octet-stream');
