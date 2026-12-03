@@ -9,3 +9,7 @@ node_modules
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .DS_Store
+
+# Uploaded post images (the admin writes these locally; the API stores the
+# copies the deployed blog serves).
+content/media/
