@@ -1,9 +1,21 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { env } from '$env/dynamic/private';
 import { slugify } from './posts';
+import {
+	deleteRemoteImage,
+	listRemoteImages,
+	readRemoteImage,
+	remoteConfigured,
+	saveRemoteImage
+} from './blogApi';
 
-/** Uploaded post images live outside the build, so they survive deploys. */
-export const MEDIA_DIR = path.resolve(process.env.MEDIA_DIR ?? 'content/media');
+/**
+ * Uploaded post images live outside the build, so they survive deploys.
+ * Like the other server settings, MEDIA_DIR from .env comes through
+ * $env/dynamic/private rather than process.env in development.
+ */
+export const MEDIA_DIR = path.resolve(env.MEDIA_DIR ?? 'content/media');
 
 export const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 
@@ -44,7 +56,7 @@ function extensionOf(fileName: string): string {
 	return ext;
 }
 
-export async function listImages(): Promise<StoredImage[]> {
+async function listLocalImages(): Promise<StoredImage[]> {
 	try {
 		const entries = await fs.readdir(MEDIA_DIR, { withFileTypes: true });
 		const images = await Promise.all(
@@ -52,7 +64,12 @@ export async function listImages(): Promise<StoredImage[]> {
 				.filter((entry) => entry.isFile() && isImageName(entry.name))
 				.map(async (entry) => {
 					const stats = await fs.stat(path.join(MEDIA_DIR, entry.name));
-					return { name: entry.name, url: `/media/${entry.name}`, size: stats.size, mtime: stats.mtimeMs };
+					return {
+						name: entry.name,
+						url: `/media/${entry.name}`,
+						size: stats.size,
+						mtime: stats.mtimeMs
+					};
 				})
 		);
 
@@ -64,6 +81,27 @@ export async function listImages(): Promise<StoredImage[]> {
 	}
 }
 
+/**
+ * The gallery: the API copy is what a serverless host can serve, the disk copy
+ * keeps a machine without the API working. The local copy wins when both exist.
+ */
+export async function listImages(): Promise<StoredImage[]> {
+	const [local, remote] = await Promise.all([listLocalImages(), listRemoteImages()]);
+
+	const byName = new Map<string, StoredImage>();
+	for (const image of local) byName.set(image.name, image);
+	for (const image of remote ?? []) {
+		if (!isImageName(image.name)) continue;
+		byName.set(image.name, {
+			name: image.name,
+			url: `/media/${image.name}`,
+			size: Number(image.size) || 0
+		});
+	}
+
+	return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function saveImage(file: File): Promise<string> {
 	if (file.size > MAX_IMAGE_SIZE) {
 		throw new Error('a kép nagyobb 8 MB-nál');
@@ -72,9 +110,20 @@ export async function saveImage(file: File): Promise<string> {
 	const ext = extensionOf(file.name);
 	const base = slugify(path.basename(file.name, path.extname(file.name))) || 'kep';
 	const name = `${base}-${Date.now().toString(36)}${ext}`;
+	const data = await file.arrayBuffer();
 
-	await fs.mkdir(MEDIA_DIR, { recursive: true });
-	await fs.writeFile(path.join(MEDIA_DIR, name), Buffer.from(await file.arrayBuffer()));
+	if (remoteConfigured()) {
+		await saveRemoteImage(name, data, mimeFor(name) ?? 'application/octet-stream');
+	}
+
+	// A local copy keeps dev uploads next to the posts; on Vercel the write
+	// fails quietly because the API copy above is the one that matters.
+	try {
+		await fs.mkdir(MEDIA_DIR, { recursive: true });
+		await fs.writeFile(path.join(MEDIA_DIR, name), Buffer.from(data));
+	} catch (error) {
+		if (!remoteConfigured()) throw error;
+	}
 
 	return name;
 }
@@ -82,12 +131,24 @@ export async function saveImage(file: File): Promise<string> {
 export async function deleteImage(name: string): Promise<boolean> {
 	if (!isImageName(name)) return false;
 
+	let removed = false;
+
+	if (remoteConfigured()) {
+		try {
+			removed = (await deleteRemoteImage(name)) > 0;
+		} catch (error) {
+			console.error('blog API: a kép törlése nem sikerült', error);
+		}
+	}
+
 	try {
 		await fs.rm(path.join(MEDIA_DIR, name));
-		return true;
+		removed = true;
 	} catch {
-		return false;
+		// The serverless host keeps no media directory.
 	}
+
+	return removed;
 }
 
 export async function readImage(name: string): Promise<ArrayBuffer | null> {
@@ -99,7 +160,9 @@ export async function readImage(name: string): Promise<ArrayBuffer | null> {
 		bytes.set(data);
 		return bytes.buffer;
 	} catch {
-		return null;
+		// A serverless host has no media directory; the API holds the upload.
+		const remote = await readRemoteImage(name);
+		return remote?.body ?? null;
 	}
 }
 

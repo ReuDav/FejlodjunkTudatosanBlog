@@ -1,12 +1,15 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
+import { env } from '$env/dynamic/private';
 import type { LocalisedPost, Post, PostGroup, PostLang, PostMeta } from '$lib/types';
 import { deleteRemotePost, listRemotePosts, remoteConfigured, saveRemotePost } from './blogApi';
 
 export type { LocalisedPost, Post, PostGroup, PostLang, PostMeta };
 
-const POSTS_DIR = path.resolve(process.env.CONTENT_DIR ?? 'content/posts');
+// Like the API settings, a CONTENT_DIR in .env reaches the app through
+// $env/dynamic/private, not process.env, in development.
+const POSTS_DIR = path.resolve(env.CONTENT_DIR ?? 'content/posts');
 const FILE_PATTERN = /^(?<slug>.+)\.(?<lang>hu|en)\.(?<ext>md|markdown|txt)$/i;
 
 /**
