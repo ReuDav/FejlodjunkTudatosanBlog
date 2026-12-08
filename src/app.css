@@ -23,6 +23,8 @@
 	html {
 		-webkit-text-size-adjust: 100%;
 		scroll-behavior: smooth;
+		/* The sticky header would otherwise cover the skip link's target. */
+		scroll-padding-top: 4.5rem;
 	}
 
 	body {
@@ -64,9 +66,13 @@
 		background: var(--color-accent-soft);
 	}
 
+	/* Plain CSS on purpose: the outline utilities emit
+	   `outline-style: var(--tw-outline-style)`, which is unset outside an
+	   `outline-*` utility and computed to `none`, so keyboard focus drew no
+	   ring at all. */
 	:focus-visible {
-		@apply outline-2 outline-offset-[3px] outline-accent;
-		border-radius: 4px;
+		outline: 2px solid var(--color-accent);
+		outline-offset: 3px;
 	}
 }
 

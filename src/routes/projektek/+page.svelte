@@ -2,15 +2,13 @@
 	import { tr } from '$lib/i18n/ui';
 	import { site } from '$lib/data/site';
 	import { projects } from '$lib/data/projects';
+	import Seo from '$lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>{tr('projects.title')} · {site.name}</title>
-	<meta name="description" content={tr('projects.intro')} />
-</svelte:head>
+<Seo title={`${tr('projects.title')} · ${site.name}`} description={tr('projects.intro')} />
 
 <section class="wrap pb-8 pt-10 sm:pt-16">
 	<p class="eyebrow">{site.name}</p>

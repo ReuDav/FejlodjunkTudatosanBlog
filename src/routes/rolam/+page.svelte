@@ -2,15 +2,13 @@
 	import { tr } from '$lib/i18n/ui';
 	import { site } from '$lib/data/site';
 	import { skillGroups } from '$lib/data/skills';
+	import Seo from '$lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>{tr('nav.about')} · {site.name}</title>
-	<meta name="description" content={tr('about.p1')} />
-</svelte:head>
+<Seo title={`${tr('nav.about')} · ${site.name}`} description={tr('about.p1')} />
 
 <section class="wrap pb-8 pt-10 sm:pt-16">
 	<p class="eyebrow">{site.name}</p>

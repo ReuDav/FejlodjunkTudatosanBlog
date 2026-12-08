@@ -1,17 +1,31 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import '../app.css';
 	import { page } from '$app/state';
 	import { tr } from '$lib/i18n/ui';
 	import Header from '$lib/components/Header.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+	import type { LayoutProps } from './$types';
 
-	let { children } = $props();
+	let { data, children }: LayoutProps = $props();
 
 	const isAdmin = $derived(page.url.pathname.startsWith('/admin'));
+
+	onMount(() => {
+		if (!data.speedInsights) return;
+
+		// Real-user Core Web Vitals (LCP, INP, CLS) from production traffic. The
+		// package loads /_vercel/speed-insights/script.js and posts to the same
+		// origin, so the CSP needs no new source, and importing it dynamically
+		// keeps it out of the bundle everywhere else.
+		void import('@vercel/speed-insights/sveltekit').then(({ injectSpeedInsights }) =>
+			injectSpeedInsights()
+		);
+	});
 </script>
 
 <svelte:head>
-	<meta name="description" content={tr('site.description')} />
+	<link rel="alternate" type="application/rss+xml" title={tr('site.tagline')} href="/rss.xml" />
 </svelte:head>
 
 <div id="top"></div>

@@ -30,8 +30,18 @@
 		let worker: Worker | undefined;
 		let scene: ModelScene | undefined;
 
-		let canvas = document.createElement('canvas');
-		canvas.className = 'block h-full w-full';
+		// The plant carries no information, so it stays out of the accessibility
+		// tree: the wrapper is hidden and the canvas repeats that, so a later
+		// markup change cannot leave an empty, unlabelled canvas behind.
+		const createCanvas = () => {
+			const created = document.createElement('canvas');
+			created.className = 'block h-full w-full';
+			created.setAttribute('aria-hidden', 'true');
+			created.setAttribute('role', 'presentation');
+			return created;
+		};
+
+		let canvas = createCanvas();
 		element.append(canvas);
 
 		const width = () => Math.max(1, element.clientWidth);
@@ -119,8 +129,7 @@
 					instance.terminate();
 					worker = undefined;
 					canvas.remove();
-					canvas = document.createElement('canvas');
-					canvas.className = 'block h-full w-full';
+					canvas = createCanvas();
 					element.append(canvas);
 					void startMain();
 				};
@@ -155,11 +164,43 @@
 			else void startMain();
 		};
 
+		const scheduleIdle = (callback: () => void) => {
+			if (typeof requestIdleCallback === 'function') {
+				requestIdleCallback(callback, { timeout: 2000 });
+			} else {
+				setTimeout(callback, 200);
+			}
+		};
+
+		// The plant is decoration and the hero heading is the LCP element, so the
+		// model bundle (~600 kB of three.js in the worker) should not compete with
+		// the first render. It waits for `load` and an idle slot instead. Cold-cache
+		// runs put the chunk after the LCP paint either way (about 7 ms later with
+		// this gate), so the deferral buys a quiet main thread, not an earlier LCP.
+		let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+		const whenIdle = (callback: () => void) => {
+			if (document.readyState === 'complete') {
+				scheduleIdle(callback);
+				return;
+			}
+
+			// One resource that never finishes keeps `load` from firing, and the
+			// plant would stay empty forever. The timer boots it anyway.
+			const run = () => {
+				clearTimeout(idleTimer);
+				scheduleIdle(callback);
+			};
+
+			idleTimer = setTimeout(run, 3000);
+			window.addEventListener('load', run, { once: true });
+		};
+
 		const proximity = new IntersectionObserver(
 			([entry]) => {
 				if (entry.isIntersecting) {
 					proximity.disconnect();
-					boot();
+					whenIdle(boot);
 				}
 			},
 			{ rootMargin: '120px' }
@@ -168,6 +209,7 @@
 
 		return () => {
 			disposed = true;
+			clearTimeout(idleTimer);
 			proximity.disconnect();
 			visibility.disconnect();
 			observer.disconnect();

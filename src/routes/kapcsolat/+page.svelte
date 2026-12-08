@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { tr } from '$lib/i18n/ui';
 	import { site } from '$lib/data/site';
+	import Seo from '$lib/components/Seo.svelte';
 </script>
 
-<svelte:head>
-	<title>{tr('contact.title')} · {site.name}</title>
-	<meta name="description" content={tr('contact.intro')} />
-</svelte:head>
+<Seo title={`${tr('contact.title')} · ${site.name}`} description={tr('contact.intro')} />
 
 <section class="wrap pb-8 pt-10 sm:pt-16">
 	<p class="eyebrow">{site.name}</p>

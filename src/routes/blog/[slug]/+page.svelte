@@ -1,16 +1,18 @@
 <script lang="ts">
 	import { tr, trDate } from '$lib/i18n/ui';
+	import Seo from '$lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>{data.post.title} · {tr('blog.title')}</title>
-	{#if data.post.description}
-		<meta name="description" content={data.post.description} />
-	{/if}
-</svelte:head>
+<Seo
+	title={`${data.post.title} · ${tr('blog.title')}`}
+	description={data.post.description}
+	type="article"
+	published={data.post.date}
+	tags={data.post.tags}
+/>
 
 <article class="wrap pb-16 pt-8 sm:pt-12">
 	<a class="mb-7 inline-block text-[0.88rem] text-muted no-underline hover:text-accent" href="/blog"

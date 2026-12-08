@@ -1,14 +1,13 @@
 <script lang="ts">
 	import { tr } from '$lib/i18n/ui';
 	import PostCard from '$lib/components/PostCard.svelte';
+	import Seo from '$lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>{tr('blog.title')} · {tr('site.tagline')}</title>
-</svelte:head>
+<Seo title={`${tr('blog.title')} · ${tr('site.tagline')}`} description={tr('blog.intro')} />
 
 <section class="wrap pb-6 pt-10 sm:pt-16">
 	<p class="eyebrow">{tr('blog.title')}</p>

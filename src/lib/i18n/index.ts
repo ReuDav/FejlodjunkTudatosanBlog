@@ -32,6 +32,7 @@ const hu = {
 		'Pár éve még fiatal szoftverfejlesztőként dolgoztam, ma informatika tanár vagyok. Ez az oldal a tapasztalataimról szól: hogyan tanítom a programozást, mit tanultam a szakmában, és hogyan fejlődöm tudatosan.',
 	'hero.cta.blog': 'Bejegyzések',
 	'hero.cta.contact': 'Írj nekem',
+	'hero.links.label': 'Gyorslinkek',
 
 	'about.title': 'Rólam',
 	'about.p1':
@@ -107,6 +108,7 @@ const en: Record<MessageKey, string> = {
 
 	'hero.cta.blog': 'Read the blog',
 	'hero.cta.contact': 'Say hello',
+	'hero.links.label': 'Quick links',
 
 	'about.title': 'About',
 	'about.p1':

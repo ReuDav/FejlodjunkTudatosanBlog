@@ -3,14 +3,13 @@
 	import { site } from '$lib/data/site';
 	import PostCard from '$lib/components/PostCard.svelte';
 	import ModelViewer from '$lib/components/ModelViewer.svelte';
+	import Seo from '$lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head>
-	<title>{site.name} · {tr('site.tagline')}</title>
-</svelte:head>
+<Seo title={`${site.name} · ${tr('site.tagline')}`} />
 
 <section class="wrap pb-10 pt-12 sm:pb-14 sm:pt-20">
 	<div
@@ -21,25 +20,44 @@
 			<h1 class="max-w-[24ch] text-[clamp(1.7rem,5vw,3.2rem)]">{tr('hero.title')}</h1>
 			<p class="lead mt-4">{tr('hero.intro')}</p>
 
-			<div class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[0.92rem]">
-				<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/blog"
-					>{tr('hero.cta.blog')} →</a
-				>
-				<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/rolam"
-					>{tr('nav.about')} →</a
-				>
-				<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/projektek"
-					>{tr('nav.projects')} →</a
-				>
-				<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/kapcsolat"
-					>{tr('nav.contact')} →</a
-				>
-			</div>
+			<!-- A landmark of its own, and a list so screen readers announce four
+			     links instead of eleven loose words. The arrows are decoration. -->
+			<nav class="mt-7" aria-label={tr('hero.links.label')}>
+				<ul class="flex flex-wrap gap-x-6 gap-y-2 text-[0.92rem]">
+					<li>
+						<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/blog"
+							>{tr('hero.cta.blog')} <span aria-hidden="true">→</span></a
+						>
+					</li>
+					<li>
+						<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/rolam"
+							>{tr('nav.about')} <span aria-hidden="true">→</span></a
+						>
+					</li>
+					<li>
+						<a
+							class="border-b border-line-strong pb-0.5 no-underline hover:border-accent"
+							href="/projektek"
+							>{tr('nav.projects')} <span aria-hidden="true">→</span></a
+						>
+					</li>
+					<li>
+						<a
+							class="border-b border-line-strong pb-0.5 no-underline hover:border-accent"
+							href="/kapcsolat"
+							>{tr('nav.contact')} <span aria-hidden="true">→</span></a
+						>
+					</li>
+				</ul>
+			</nav>
 		</div>
 
-		<!-- Decorative potted plant: a hover or a held finger speeds the spin up. -->
+		<!-- Decorative potted plant: a hover or a held finger speeds the spin up.
+		     It comes after the heading and copy in the DOM, so the reading order
+		     stays text-first on a phone, and it is hidden from assistive tech. -->
 		<div
 			class="mx-auto aspect-square w-full max-w-[16rem] sm:max-w-[19rem] lg:max-w-[21rem] lg:justify-self-end"
+			aria-hidden="true"
 		>
 			<ModelViewer />
 		</div>

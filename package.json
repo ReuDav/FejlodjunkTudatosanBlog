@@ -28,6 +28,7 @@
     "vite": "^6.4.6"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.1.1",
     "marked": "^18.4.0",
     "three": "^0.187.0"
   }
