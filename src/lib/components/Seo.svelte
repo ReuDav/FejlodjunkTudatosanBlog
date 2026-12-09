@@ -20,6 +20,23 @@
 	const canonical = $derived(page.url.origin + page.url.pathname);
 	const ogImage = $derived(`${page.url.origin}/og-image.jpg`);
 	const summary = $derived(description || tr('site.description'));
+
+	// Structured data for the search result. Only posts get it, and `<` is
+	// escaped so a title can never close the script element early.
+	const structured = $derived(
+		type === 'article'
+			? JSON.stringify({
+					'@context': 'https://schema.org',
+					'@type': 'BlogPosting',
+					headline: title,
+					datePublished: published ? `${published}T00:00:00Z` : undefined,
+					image: ogImage,
+					author: { '@type': 'Person', name: site.author },
+					mainEntityOfPage: canonical,
+					inLanguage: page.data.locale
+				}).replace(/</g, '\\u003c')
+			: ''
+	);
 </script>
 
 <svelte:head>
@@ -48,5 +65,6 @@
 		{#each tags as tag (tag)}
 			<meta property="article:tag" content={tag} />
 		{/each}
+		{@html `<script type="application/ld+json">${structured}</script>`}
 	{/if}
 </svelte:head>
