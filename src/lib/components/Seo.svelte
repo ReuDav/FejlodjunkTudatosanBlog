@@ -18,7 +18,7 @@
 	// The site answers on one origin in both languages, so the canonical URL is
 	// the current path without any query string.
 	const canonical = $derived(page.url.origin + page.url.pathname);
-	const ogImage = $derived(`${page.url.origin}/og-image.png`);
+	const ogImage = $derived(`${page.url.origin}/og-image.jpg`);
 	const summary = $derived(description || tr('site.description'));
 </script>
 
