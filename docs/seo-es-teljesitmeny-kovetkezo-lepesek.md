@@ -35,10 +35,10 @@ Most: `BlogPosting` `headline`, `datePublished`, `image`, `author`, `mainEntityO
 
 Miért éri meg: a `dateModified`, `publisher`, a szerző `url` mezője és a `BreadcrumbList` teljesebb, gazdagabb találatot ad. Kicsi munka, mert a `Seo.svelte` már egy helyen állítja elő.
 
-### 6. `lastmod` a statikus sitemap-bejegyzésekre
-Most csak a posztok kapnak `lastmod`-ot.
+### 6. `lastmod` a statikus sitemap-bejegyzésekre – kész
+A `/` és a `/blog` a legutóbbi poszt dátumát kapja, mert posztokat mutat. A `/rolam`, `/projektek`, `/kapcsolat` dátumát kézzel kell frissíteni a `PAGES` listában (`src/routes/sitemap.xml/+server.ts`), amikor a szövegük változik. Szándékosan nem build-dátum: az minden deploynál azt állítaná, hogy minden oldal változott.
 
-Miért éri meg: a kereső ritkábban kúszik újra olyan oldalt, amelyről nem tudja, mikor változott. Kis változtatás a `sitemap.xml/+server.ts`-ben.
+Miért éri meg: a kereső ritkábban kúszik újra olyan oldalt, amelyről nem tudja, mikor változott.
 
 ### 7. Kapcsolódó posztok és tag oldalak
 Most nincs belső hivatkozás poszt és poszt között, és a tagek csak szövegek.

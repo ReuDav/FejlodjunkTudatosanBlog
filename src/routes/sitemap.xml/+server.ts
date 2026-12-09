@@ -2,8 +2,20 @@ import type { RequestHandler } from './$types';
 import { getAllPosts } from '$lib/server/posts';
 import { escapeXml } from '$lib/server/xml';
 
-/** Public pages; the admin and the admin notice page stay out of the index. */
-const PAGES = ['/', '/blog', '/rolam', '/projektek', '/kapcsolat'];
+/**
+ * Public pages; the admin and the admin notice page stay out of the index.
+ * `lastmod: null` means the page follows the newest post, because the homepage
+ * and the blog list show posts. The other pages have no data source, so their
+ * date must be bumped by hand when the page text changes; a build date would
+ * claim every page changed on every deploy.
+ */
+const PAGES: { path: string; lastmod: string | null }[] = [
+	{ path: '/', lastmod: null },
+	{ path: '/blog', lastmod: null },
+	{ path: '/rolam', lastmod: '2026-12-08' },
+	{ path: '/projektek', lastmod: '2026-12-08' },
+	{ path: '/kapcsolat', lastmod: '2026-12-08' }
+];
 
 export const GET: RequestHandler = async ({ url }) => {
 	const posts = await getAllPosts();
@@ -16,8 +28,14 @@ export const GET: RequestHandler = async ({ url }) => {
 		if (!current || post.date > current) lastmod.set(post.slug, post.date);
 	}
 
+	// The homepage and the blog list change with the newest post.
+	const newestPost = [...lastmod.values()].reduce(
+		(latest, date) => (date > latest ? date : latest),
+		''
+	);
+
 	const entries = [
-		...PAGES.map((path) => ({ path, lastmod: '' })),
+		...PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod ?? newestPost })),
 		...[...lastmod].map(([slug, date]) => ({ path: `/blog/${slug}`, lastmod: date }))
 	];
 
