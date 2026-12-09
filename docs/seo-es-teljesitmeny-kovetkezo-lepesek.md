@@ -1,0 +1,58 @@
+# SEO és teljesítmény – következő lépések
+
+Állapot: 2026-12-09. Érték szerint rendezve, a legfontosabb elöl.
+Minden pontnál ott van, miért éri meg.
+
+## Elkészült (a korábbi lista pontjai)
+
+- **5. Placeholder kontakt adatok** – kész. `src/lib/data/site.ts`: `reucovd@gmail.com`, `https://github.com/ReuDav`. Commit: `0ef697d`.
+- **6. `noindex` a `/szerkesztes-helyben` oldalra** – kész. Meta tag már volt; most `x-robots-tag: noindex` fejléc (`src/hooks.server.ts`) és `Disallow: /szerkesztes-helyben` a `robots.txt`-ben. Commit: `0ef697d`.
+
+## Nyitott pontok
+
+### 1. Nyelvspecifikus URL-ek és `hreflang`
+Most a hu és az en UGYANAZON az URL-en él, és csak egy cookie dönt. Ezért nincs `hreflang`, a canonical mindkét nyelvre ugyanaz, a sitemap pedig slugonként egy bejegyzést ad.
+
+Miért éri meg: a Google egy URL-hez egy nyelvet tud jól rangsorolni. Amíg a tartalom cookie-tól függ, a magyar és az angol oldal verseng egymással, és a kereső csak az egyik változatot látja. Ez a legnagyobb egyedi SEO-nyereség a listán, és minden más pont rá épül.
+
+### 2. Publikálási súrlódás megszüntetése (Vercel read-only FS)
+A Vercel függvényeinek fájlrendszere csak olvasható, ezért az admin ott nem tud posztot menteni; helyette a `/szerkesztes-helyben` magyarázat jön.
+
+Miért éri meg: új tartalom nélkül nincs növekedés. Amíg a publikálás helyben marad, minden szerkesztés kézi munka. Adatbázis vagy git-alapú mentés kell hozzá.
+
+### 3. Speed Insights bekapcsolása és valódi field adat
+A kód kész (`process.env.VERCEL === '1'` esetén tölti be), de éles domain nélkül nincs adat.
+
+Miért éri meg: a labor-mérés (hideg cache LCP medián 204 ms) nem a valódi felhasználókat mutatja. Field adat nélkül nem tudjuk, mit érdemes optimalizálni. Deploy után ellenőrizni: `/_vercel/speed-insights/script.js` és a beacon 200-at ad.
+
+### 4. Posztonkénti OG-kártya és `og:image:alt`
+Most minden oldal ugyanazt a `static/og-image.jpg`-t használja (1200×630, 56 216 B). Az `og:image:alt` már a poszt címe.
+
+Miért éri meg: a személyre szabott kártya emeli a kattintási arányt a Facebookon, LinkedInen és a Slackben, és ez közvetlen forgalom.
+
+### 5. JSON-LD bővítése
+Most: `BlogPosting` `headline`, `datePublished`, `image`, `author`, `mainEntityOfPage`, `inLanguage`.
+
+Miért éri meg: a `dateModified`, `publisher`, a szerző `url` mezője és a `BreadcrumbList` teljesebb, gazdagabb találatot ad. Kicsi munka, mert a `Seo.svelte` már egy helyen állítja elő.
+
+### 6. `lastmod` a statikus sitemap-bejegyzésekre
+Most csak a posztok kapnak `lastmod`-ot.
+
+Miért éri meg: a kereső ritkábban kúszik újra olyan oldalt, amelyről nem tudja, mikor változott. Kis változtatás a `sitemap.xml/+server.ts`-ben.
+
+### 7. Kapcsolódó posztok és tag oldalak
+Most nincs belső hivatkozás poszt és poszt között, és a tagek csak szövegek.
+
+Miért éri meg: a belső linkek adják át az értéket az oldalak között, és növelik az oldalon töltött időt. A tag oldalak új belépő pontok lehetnek a keresésből.
+
+### 8. Apró metadata
+`twitter:site`, `og:locale:alternate`, `atom:link` az RSS-ben.
+
+Miért éri meg: néhány sor, és pontosabb előnézetet ad a Twitteren és az RSS-olvasókban. Ezt érdemes az 1. ponttal együtt csinálni, mert a `hreflang` és az `og:locale:alternate` ugyanazt a nyelvi szerkezetet használja.
+
+## Korlátok, amiket tudni kell
+
+- Nincs ismert éles domain (`.vercel/project.json` hiányzik, remote csak GitHub), ezért valódi platform-debuggerek és keresési adat nem elérhető.
+- `VERCEL=1 npm run build` Windows-on `EPERM` hibával elszáll a symlink miatt (nincs Developer Mode). A sima `npm run build` működik.
+- Valódi Safari nincs a gépen; a WebKit csak közelítés.
+- Még nem tesztelt: mobil viewport, képernyőolvasó, `prefers-reduced-motion`.
