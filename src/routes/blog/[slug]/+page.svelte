@@ -11,6 +11,7 @@
 	description={data.post.description}
 	type="article"
 	published={data.post.date}
+	modified={data.post.modified}
 	tags={data.post.tags}
 />
 

@@ -244,6 +244,10 @@ async function readPost(file: string): Promise<Post | null> {
 	const title = data.title || firstHeading(body) || titleFromSlug(slug);
 	const description = data.description ?? '';
 	const date = normaliseDate(data.date, modified);
+	// `updated` is optional; without it the post counts as unchanged since it
+	// was published. The file mtime is not used, because a deployed bundle gets
+	// a fresh mtime on every build.
+	const updated = data.updated ? normaliseDate(data.updated, modified) : date;
 
 	return {
 		slug: data.slug ? slugify(data.slug) : slug,
@@ -251,6 +255,7 @@ async function readPost(file: string): Promise<Post | null> {
 		title,
 		description,
 		date,
+		modified: updated > date ? updated : date,
 		tags: parseTags(data.tags),
 		minutes: countMinutes(body),
 		file,
@@ -292,6 +297,7 @@ async function readRemotePosts(): Promise<Post[]> {
 			title: item.title,
 			description: typeof item.description === 'string' ? item.description : '',
 			date: normaliseDate(item.date, new Date()),
+			modified: item.updatedAt ? normaliseDate(item.updatedAt, new Date()) : normaliseDate(item.date, new Date()),
 			tags: Array.isArray(item.tags)
 				? item.tags.filter((tag): tag is string => typeof tag === 'string')
 				: [],

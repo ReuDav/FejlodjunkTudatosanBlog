@@ -30,10 +30,12 @@ Most minden oldal ugyanazt a `static/og-image.jpg`-t használja (1200×630, 56 2
 
 Miért éri meg: a személyre szabott kártya emeli a kattintási arányt a Facebookon, LinkedInen és a Slackben, és ez közvetlen forgalom.
 
-### 5. JSON-LD bővítése
-Most: `BlogPosting` `headline`, `datePublished`, `image`, `author`, `mainEntityOfPage`, `inLanguage`.
+### 5. JSON-LD bővítése – kész
+A `BlogPosting` most: `headline`, `datePublished`, `dateModified`, `image`, `author` (`name` + `url` a `/rolam` oldalra), `publisher` (`Organization`, név + URL), `mainEntityOfPage`, `inLanguage`. Külön blokkban ott a `BreadcrumbList` (főoldal → blog → poszt).
 
-Miért éri meg: a `dateModified`, `publisher`, a szerző `url` mezője és a `BreadcrumbList` teljesebb, gazdagabb találatot ad. Kicsi munka, mert a `Seo.svelte` már egy helyen állítja elő.
+A `dateModified` a poszt `updated` frontmatter mezőjéből vagy az API `updatedAt` mezőjéből jön. Ha nincs ilyen, akkor a publikálás dátuma, mert a bundle fájlmtime minden deploynál új lenne.
+
+Miért éri meg: a `dateModified`, `publisher`, a szerző `url` mezője és a `BreadcrumbList` teljesebb, gazdagabb találatot ad.
 
 ### 6. `lastmod` a statikus sitemap-bejegyzésekre – kész
 A `/` és a `/blog` a legutóbbi poszt dátumát kapja, mert posztokat mutat. A `/rolam`, `/projektek`, `/kapcsolat` dátumát kézzel kell frissíteni a `PAGES` listában (`src/routes/sitemap.xml/+server.ts`), amikor a szövegük változik. Szándékosan nem build-dátum: az minden deploynál azt állítaná, hogy minden oldal változott.

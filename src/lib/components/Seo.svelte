@@ -10,31 +10,66 @@
 		type?: 'website' | 'article';
 		/** ISO date (YYYY-MM-DD) of a post. */
 		published?: string;
+		/** ISO date (YYYY-MM-DD) of the last text change. Defaults to `published`. */
+		modified?: string;
 		tags?: string[];
 	};
 
-	let { title, description, type = 'website', published, tags = [] }: Props = $props();
+	let { title, description, type = 'website', published, modified, tags = [] }: Props = $props();
 
 	// The site answers on one origin in both languages, so the canonical URL is
 	// the current path without any query string.
 	const canonical = $derived(page.url.origin + page.url.pathname);
 	const ogImage = $derived(`${page.url.origin}/og-image.jpg`);
 	const summary = $derived(description || tr('site.description'));
+	// The about page is the author's public page, so it serves as the author URL.
+	const authorUrl = $derived(`${page.url.origin}/rolam`);
+
+	function escapeJson(value: object): string {
+		return JSON.stringify(value).replace(/</g, '\\u003c');
+	}
 
 	// Structured data for the search result. Only posts get it, and `<` is
 	// escaped so a title can never close the script element early.
 	const structured = $derived(
 		type === 'article'
-			? JSON.stringify({
+			? escapeJson({
 					'@context': 'https://schema.org',
 					'@type': 'BlogPosting',
 					headline: title,
 					datePublished: published ? `${published}T00:00:00Z` : undefined,
+					dateModified:
+						modified || published ? `${modified ?? published}T00:00:00Z` : undefined,
 					image: ogImage,
-					author: { '@type': 'Person', name: site.author },
+					author: { '@type': 'Person', name: site.author, url: authorUrl },
+					publisher: {
+						'@type': 'Organization',
+						name: site.name,
+						url: page.url.origin
+					},
 					mainEntityOfPage: canonical,
 					inLanguage: page.data.locale
-				}).replace(/</g, '\\u003c')
+				})
+			: ''
+	);
+
+	// Breadcrumb trail for the search result: home → blog → post.
+	const breadcrumbs = $derived(
+		type === 'article'
+			? escapeJson({
+					'@context': 'https://schema.org',
+					'@type': 'BreadcrumbList',
+					itemListElement: [
+						{ name: tr('nav.home'), url: `${page.url.origin}/` },
+						{ name: tr('blog.title'), url: `${page.url.origin}/blog` },
+						{ name: title, url: canonical }
+					].map((item, index) => ({
+						'@type': 'ListItem',
+						position: index + 1,
+						name: item.name,
+						item: item.url
+					}))
+				})
 			: ''
 	);
 </script>
@@ -66,5 +101,6 @@
 			<meta property="article:tag" content={tag} />
 		{/each}
 		{@html `<script type="application/ld+json">${structured}</script>`}
+		{@html `<script type="application/ld+json">${breadcrumbs}</script>`}
 	{/if}
 </svelte:head>

@@ -9,6 +9,12 @@ export type PostMeta = {
 	description: string;
 	/** ISO date, YYYY-MM-DD */
 	date: string;
+	/**
+	 * ISO date, YYYY-MM-DD. The date of the last text change: the `updated`
+	 * frontmatter key, or the API's `updatedAt`. Falls back to `date`, so a
+	 * deploy never looks like an edit.
+	 */
+	modified: string;
 	tags: string[];
 	minutes: number;
 	file: string;
