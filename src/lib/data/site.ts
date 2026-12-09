@@ -2,8 +2,8 @@
 export const site = {
 	name: 'Fejlődjünk Tudatosan',
 	author: 'Reucov Dávid',
-	email: 'hello@example.com',
-	github: 'https://github.com/',
+	email: 'reucovd@gmail.com',
+	github: 'https://github.com/ReuDav',
 	linkedin: 'https://www.linkedin.com/in/reucov-david',
 	location: 'Budapest, HU'
 };

@@ -93,6 +93,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 		transformPageChunk: ({ html }) => html.replace('%lang%', event.locals.locale)
 	});
 
+	// The explanation page replaces the admin on Vercel. The meta tag already
+	// covers it; the header also keeps it out of index for non-HTML responses.
+	if (event.url.pathname === ADMIN_UNAVAILABLE_PAGE) {
+		response.headers.set('x-robots-tag', 'noindex');
+	}
+
 	// The admin pages contain the post list and the session-bound forms; a
 	// shared cache must never keep them.
 	if (event.url.pathname.startsWith('/admin')) {
