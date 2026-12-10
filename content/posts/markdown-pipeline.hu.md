@@ -2,6 +2,7 @@
 title: Adatbázis nélküli blog, ami mégis azonnal frissül
 description: Hogyan lesz egy feltöltött markdown fájlból pár másodperc alatt olvasható bejegyzés.
 date: 2026-11-24
+updated: 2026-12-01
 tags: [markdown, architektúra, admin]
 lang: hu
 slug: markdown-pipeline

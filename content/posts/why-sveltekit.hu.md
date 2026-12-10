@@ -2,6 +2,7 @@
 title: Miért SvelteKit?
 description: Egy keretrendszer, ami a böngészőnek csak azt küldi, amire tényleg szükség van.
 date: 2026-11-30
+updated: 2026-12-01
 tags: [sveltekit, architektúra]
 lang: hu
 slug: why-sveltekit

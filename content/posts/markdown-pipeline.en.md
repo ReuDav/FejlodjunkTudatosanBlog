@@ -2,6 +2,7 @@
 title: A blog without a database that still updates instantly
 description: How an uploaded markdown file becomes a readable post within seconds.
 date: 2026-11-24
+updated: 2026-12-01
 tags: [markdown, architecture, admin]
 lang: en
 slug: markdown-pipeline

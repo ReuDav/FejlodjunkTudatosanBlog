@@ -2,6 +2,7 @@
 title: Tudatos fejlesztés: kevesebb eszköz, több figyelem
 description: Jegyzet arról, miért lett jobb a munkám, miután elhagytam a felesleges eszközöket.
 date: 2026-11-12
+updated: 2026-12-01
 tags: [munka, tanulás]
 lang: hu
 slug: conscious-development

@@ -2,6 +2,7 @@
 title: Conscious development: fewer tools, more attention
 description: A note on why my work got better after I dropped the unnecessary tooling.
 date: 2026-11-12
+updated: 2026-12-01
 tags: [craft, learning]
 lang: en
 slug: conscious-development

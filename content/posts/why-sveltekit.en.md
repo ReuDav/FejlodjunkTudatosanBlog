@@ -2,6 +2,7 @@
 title: Why SvelteKit?
 description: A framework that only sends the browser what the page actually needs.
 date: 2026-11-30
+updated: 2026-12-01
 tags: [sveltekit, architecture]
 lang: en
 slug: why-sveltekit
