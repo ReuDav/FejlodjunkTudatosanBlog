@@ -49,6 +49,13 @@ export const GET: RequestHandler = async ({ url }) => {
 	const origin = url.origin;
 	const self = `${origin}/rss.xml${locale === DEFAULT_LOCALE ? '' : `?lang=${locale}`}`;
 
+	// The feed reports the last text change of each post and of the channel, so a
+	// corrected post moves to the top of the reader's list without a new slug.
+	const newestModified = posts.reduce(
+		(latest, post) => (post.modified > latest ? post.modified : latest),
+		''
+	);
+
 	const items = posts.map((post) => {
 		const link = new URL(`/blog/${post.slug}`, origin).href;
 		const lines = [
@@ -56,7 +63,7 @@ export const GET: RequestHandler = async ({ url }) => {
 			`\t\t\t<title>${escapeXml(post.title)}</title>`,
 			`\t\t\t<link>${escapeXml(link)}</link>`,
 			`\t\t\t<guid isPermaLink="true">${escapeXml(link)}</guid>`,
-			`\t\t\t<pubDate>${pubDate(post.date)}</pubDate>`,
+			`\t\t\t<pubDate>${pubDate(post.modified)}</pubDate>`,
 			`\t\t\t<description>${escapeXml(summarise(post.description, post.html))}</description>`,
 			...post.tags.map((tag) => `\t\t\t<category>${escapeXml(tag)}</category>`),
 			'\t\t</item>'
@@ -72,7 +79,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		`\t\t<link>${escapeXml(origin)}</link>`,
 		`\t\t<description>${escapeXml(t(locale, 'site.description'))}</description>`,
 		`\t\t<language>${locale}</language>`,
-		...(posts.length ? [`\t\t<lastBuildDate>${pubDate(posts[0].date)}</lastBuildDate>`] : []),
+		...(newestModified ? [`\t\t<lastBuildDate>${pubDate(newestModified)}</lastBuildDate>`] : []),
 		`\t\t<atom:link href="${escapeXml(self)}" rel="self" type="application/rss+xml" />`,
 		...items,
 		'\t</channel>',

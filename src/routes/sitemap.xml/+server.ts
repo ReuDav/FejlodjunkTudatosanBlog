@@ -21,11 +21,12 @@ export const GET: RequestHandler = async ({ url }) => {
 	const posts = await getAllPosts();
 
 	// Both languages share one URL, so a translated pair is a single entry with
-	// the newest date of the two.
+	// the newest date of the two. The date is the last text change (`updated`),
+	// not the publication date, because that is what the reader sees changed.
 	const lastmod = new Map<string, string>();
 	for (const post of posts) {
 		const current = lastmod.get(post.slug);
-		if (!current || post.date > current) lastmod.set(post.slug, post.date);
+		if (!current || post.modified > current) lastmod.set(post.slug, post.modified);
 	}
 
 	// The homepage and the blog list change with the newest post.
