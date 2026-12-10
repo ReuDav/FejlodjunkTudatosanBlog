@@ -8,7 +8,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<Seo title={`${tr('nav.about')} · ${site.name}`} description={tr('about.p1')} />
+<Seo title={`${tr('nav.about')} · ${site.name}`} description={tr('about.p1')} person />
 
 <section class="wrap pb-8 pt-10 sm:pt-16">
 	<p class="eyebrow">{site.name}</p>

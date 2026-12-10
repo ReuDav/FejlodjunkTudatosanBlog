@@ -16,6 +16,8 @@
 		crumb?: string;
 		/** Path of this page's own image. Defaults to the site card. */
 		image?: string;
+		/** Add a Person block for the author, with the links from `site`. */
+		person?: boolean;
 		tags?: string[];
 	};
 
@@ -27,6 +29,7 @@
 		modified,
 		crumb,
 		image,
+		person = false,
 		tags = []
 	}: Props = $props();
 
@@ -49,40 +52,60 @@
 		return JSON.stringify(value).replace(/</g, '\\u003c');
 	}
 
-	// Structured data for the search result. Only posts get it, and `<` is
-	// escaped so a title can never close the script element early. The two
-	// blocks sit in one script as an array, which is valid JSON-LD.
-	const jsonLd = $derived(
-		escapeJson([
-			{
+	// Structured data for the search result: a post gets the article and the
+	// breadcrumb trail, the about page gets the author. `<` is escaped so a title
+	// can never close the script element early. The blocks sit in one script as an
+	// array, which is valid JSON-LD.
+	const jsonLd = $derived.by(() => {
+		const blocks: Record<string, unknown>[] = [];
+
+		if (type === 'article') {
+			blocks.push(
+				{
+					'@context': 'https://schema.org',
+					'@type': 'BlogPosting',
+					headline: name,
+					datePublished: iso(published),
+					dateModified: iso(modified ?? published),
+					image: ogImage,
+					// The about page is the author's public page.
+					author: { '@type': 'Person', name: site.author, url: urlFor('/rolam') },
+					publisher: { '@type': 'Organization', name: site.name, url: page.url.origin },
+					mainEntityOfPage: canonical,
+					inLanguage: page.data.locale
+				},
+				{
+					'@context': 'https://schema.org',
+					'@type': 'BreadcrumbList',
+					itemListElement: [
+						{ name: tr('nav.home'), url: urlFor('/') },
+						{ name: tr('blog.title'), url: urlFor('/blog') },
+						{ name, url: canonical }
+					].map((item, index) => ({
+						'@type': 'ListItem',
+						position: index + 1,
+						name: item.name,
+						item: item.url
+					}))
+				}
+			);
+		}
+
+		// The profile links in `sameAs` tie the author name to the outside
+		// accounts, so the search engine reads them as one person.
+		if (person) {
+			blocks.push({
 				'@context': 'https://schema.org',
-				'@type': 'BlogPosting',
-				headline: name,
-				datePublished: iso(published),
-				dateModified: iso(modified ?? published),
-				image: ogImage,
-				// The about page is the author's public page.
-				author: { '@type': 'Person', name: site.author, url: urlFor('/rolam') },
-				publisher: { '@type': 'Organization', name: site.name, url: page.url.origin },
-				mainEntityOfPage: canonical,
-				inLanguage: page.data.locale
-			},
-			{
-				'@context': 'https://schema.org',
-				'@type': 'BreadcrumbList',
-				itemListElement: [
-					{ name: tr('nav.home'), url: urlFor('/') },
-					{ name: tr('blog.title'), url: urlFor('/blog') },
-					{ name, url: canonical }
-				].map((item, index) => ({
-					'@type': 'ListItem',
-					position: index + 1,
-					name: item.name,
-					item: item.url
-				}))
-			}
-		])
-	);
+				'@type': 'Person',
+				name: site.author,
+				email: site.email,
+				url: urlFor('/rolam'),
+				sameAs: [site.github, site.linkedin]
+			});
+		}
+
+		return escapeJson(blocks);
+	});
 </script>
 
 <svelte:head>
@@ -111,6 +134,9 @@
 		{#each tags as tag (tag)}
 			<meta property="article:tag" content={tag} />
 		{/each}
+	{/if}
+
+	{#if type !== 'website' || person}
 		{@html `<script type="application/ld+json">${jsonLd}</script>`}
 	{/if}
 </svelte:head>
