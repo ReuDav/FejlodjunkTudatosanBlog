@@ -13,7 +13,7 @@
 	published={data.post.date}
 	modified={data.post.modified}
 	crumb={data.post.title}
-	image={`/og/${data.post.slug}.${data.post.lang}.jpg`}
+	image={data.post.ogImage}
 	tags={data.post.tags}
 />
 

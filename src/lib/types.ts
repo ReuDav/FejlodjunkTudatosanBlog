@@ -14,6 +14,8 @@ export type PostMeta = {
 	tags: string[];
 	minutes: number;
 	file: string;
+	/** Path of this post's own Open Graph card, or undefined when none exists. */
+	ogImage?: string;
 };
 
 export type Post = PostMeta & { html: string };

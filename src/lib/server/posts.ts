@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import { env } from '$env/dynamic/private';
+import { OG_CARDS } from '$lib/data/og-cards';
 import type { LocalisedPost, Post, PostGroup, PostLang, PostMeta } from '$lib/types';
 import { deleteRemotePost, listRemotePosts, remoteConfigured, saveRemotePost } from './blogApi';
 import {
@@ -207,6 +208,16 @@ function titleFromSlug(slug: string): string {
 		.join(' ');
 }
 
+/**
+ * The post's own card, or nothing when `npm run og` has not made it yet. The
+ * list is written by that script, so a new post shows the site card instead of
+ * an og:image that answers 404.
+ */
+function ogImageFor(slug: string, lang: PostLang): string | undefined {
+	const card = `/og/${slug}.${lang}.jpg`;
+	return OG_CARDS.includes(card) ? card : undefined;
+}
+
 function countMinutes(body: string): number {
 	const words = body.trim().split(/\s+/).filter(Boolean).length;
 	return Math.max(1, Math.round(words / 200));
@@ -248,8 +259,10 @@ async function readPost(file: string): Promise<Post | null> {
 	// was published. The file mtime is not used, because a deployed bundle gets
 	// a fresh mtime on every build.
 
+	const postSlug = data.slug ? slugify(data.slug) : slug;
+
 	return {
-		slug: data.slug ? slugify(data.slug) : slug,
+		slug: postSlug,
 		lang,
 		title,
 		description,
@@ -258,6 +271,7 @@ async function readPost(file: string): Promise<Post | null> {
 		tags: parseTags(data.tags),
 		minutes: countMinutes(body),
 		file,
+		ogImage: ogImageFor(postSlug, lang),
 		html: await renderHtml(`${file}:${revision}`, body)
 	};
 }
@@ -303,6 +317,7 @@ async function readRemotePosts(): Promise<Post[]> {
 				: [],
 			minutes: countMinutes(item.body),
 			file,
+			ogImage: ogImageFor(item.slug, item.lang),
 			html: await renderHtml(`remote:${file}:${revision}`, item.body)
 		});
 	}

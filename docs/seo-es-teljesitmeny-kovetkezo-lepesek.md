@@ -28,7 +28,9 @@ Miért éri meg: a labor-mérés (hideg cache LCP medián 204 ms) nem a valódi 
 ### 4. Posztonkénti OG-kártya és `og:image:alt` – kész
 Minden poszt saját kártyát kap: `static/og/<slug>.<lang>.jpg`, 1200×630, a poszt címével a site színeiben. A `Seo` komponens `image` propja ezt használja; ha nincs megadva, a régi `static/og-image.jpg` jön. Az `og:image:alt` továbbra is a poszt címe.
 
-A kártyák commitolva vannak, mert a szerveren nincs képgenerálás, és a rajzolás a gép betűtípusait használja. Új poszt vagy új cím után futtatni kell: `npm run og`.
+A kártyák commitolva vannak, mert a szerveren nincs képgenerálás, és a rajzolás a gép betűtípusait használja. Új poszt vagy új cím után futtatni kell: `npm run og`. Ezt a `npm run build` magától is megteszi (`prebuild`).
+
+A szkript kiírja a létező kártyák listáját a `src/lib/data/og-cards.ts` fájlba. A poszt csak akkor kap saját `og:image`-et, ha a listán szerepel; különben a régi `/og-image.jpg` jön. Így egy kártya nélküli poszt sosem hivatkozik 404-es képre.
 
 Miért éri meg: a személyre szabott kártya emeli a kattintási arányt a Facebookon, LinkedInen és a Slackben, és ez közvetlen forgalom.
 
