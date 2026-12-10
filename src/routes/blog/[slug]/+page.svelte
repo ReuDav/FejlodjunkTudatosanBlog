@@ -29,6 +29,13 @@
 			<span>{tr('blog.readingTime', { minutes: data.post.minutes })}</span>
 		</div>
 
+		<!-- Only a real correction shows the line; a fresh post repeats its date. -->
+		{#if data.post.modified > data.post.date}
+			<p class="mb-3 font-mono text-[0.7rem] tracking-[0.04em] text-muted">
+				{tr('blog.updated')}: <time datetime={data.post.modified}>{trDate(data.post.modified)}</time>
+			</p>
+		{/if}
+
 		<h1 class="max-w-[24ch] text-[clamp(1.6rem,4.6vw,2.7rem)]">{data.post.title}</h1>
 
 		{#if data.post.description}
