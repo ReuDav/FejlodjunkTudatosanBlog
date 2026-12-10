@@ -25,8 +25,10 @@ A kód kész (`process.env.VERCEL === '1'` esetén tölti be), de éles domain n
 
 Miért éri meg: a labor-mérés (hideg cache LCP medián 204 ms) nem a valódi felhasználókat mutatja. Field adat nélkül nem tudjuk, mit érdemes optimalizálni. Deploy után ellenőrizni: `/_vercel/speed-insights/script.js` és a beacon 200-at ad.
 
-### 4. Posztonkénti OG-kártya és `og:image:alt`
-Most minden oldal ugyanazt a `static/og-image.jpg`-t használja (1200×630, 56 216 B). Az `og:image:alt` már a poszt címe.
+### 4. Posztonkénti OG-kártya és `og:image:alt` – kész
+Minden poszt saját kártyát kap: `static/og/<slug>.<lang>.jpg`, 1200×630, a poszt címével a site színeiben. A `Seo` komponens `image` propja ezt használja; ha nincs megadva, a régi `static/og-image.jpg` jön. Az `og:image:alt` továbbra is a poszt címe.
+
+A kártyák commitolva vannak, mert a szerveren nincs képgenerálás, és a rajzolás a gép betűtípusait használja. Új poszt vagy új cím után futtatni kell: `npm run og`.
 
 Miért éri meg: a személyre szabott kártya emeli a kattintási arányt a Facebookon, LinkedInen és a Slackben, és ez közvetlen forgalom.
 

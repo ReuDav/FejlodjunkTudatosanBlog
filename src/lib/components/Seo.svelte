@@ -12,8 +12,10 @@
 		published?: string;
 		/** ISO date (YYYY-MM-DD) of the last text change. Defaults to `published`. */
 		modified?: string;
-		/** Plain page name for the breadcrumb trail. Defaults to `title`. */
+		/** Plain page name for the trail and the headline. Defaults to `title`. */
 		crumb?: string;
+		/** Path of this page's own image. Defaults to the site card. */
+		image?: string;
 		tags?: string[];
 	};
 
@@ -24,69 +26,62 @@
 		published,
 		modified,
 		crumb,
+		image,
 		tags = []
 	}: Props = $props();
 
 	// The site answers on one origin in both languages, so the canonical URL is
 	// the current path without any query string.
 	const canonical = $derived(page.url.origin + page.url.pathname);
-	const ogImage = $derived(`${page.url.origin}/og-image.jpg`);
+	const ogImage = $derived(page.url.origin + (image ?? '/og-image.jpg'));
 	const summary = $derived(description || tr('site.description'));
-	// The about page is the author's public page, so it serves as the author URL.
-	const authorUrl = $derived(`${page.url.origin}/rolam`);
-	// English will live under a path prefix and Hungarian stays at the root. The
-	// prefix is read from the current path, like the canonical, so the URLs below
-	// follow the language automatically once the prefix routes exist.
-	const langPrefix = $derived(/^\/en(?=\/|$)/.test(page.url.pathname) ? '/en' : '');
-	const homeUrl = $derived(`${page.url.origin}${langPrefix}/`);
-	const blogUrl = $derived(`${page.url.origin}${langPrefix}/blog`);
+	const name = $derived(crumb ?? title);
 
-	function escapeJson(value: object): string {
+	// The breadcrumb URLs take the language prefix from the current path, like
+	// the canonical, so the English routes can use them later.
+	const prefix = $derived(/^\/en(?=\/|$)/.test(page.url.pathname) ? '/en' : '');
+	const urlFor = (path: string) => page.url.origin + prefix + path;
+
+	/** ISO date as a schema.org date-time, or undefined when there is no date. */
+	const iso = (date?: string) => (date ? `${date}T00:00:00Z` : undefined);
+
+	function escapeJson(value: unknown): string {
 		return JSON.stringify(value).replace(/</g, '\\u003c');
 	}
 
 	// Structured data for the search result. Only posts get it, and `<` is
-	// escaped so a title can never close the script element early.
-	const structured = $derived(
-		type === 'article'
-			? escapeJson({
-					'@context': 'https://schema.org',
-					'@type': 'BlogPosting',
-					headline: title,
-					datePublished: published ? `${published}T00:00:00Z` : undefined,
-					dateModified:
-						modified || published ? `${modified ?? published}T00:00:00Z` : undefined,
-					image: ogImage,
-					author: { '@type': 'Person', name: site.author, url: authorUrl },
-					publisher: {
-						'@type': 'Organization',
-						name: site.name,
-						url: page.url.origin
-					},
-					mainEntityOfPage: canonical,
-					inLanguage: page.data.locale
-				})
-			: ''
-	);
-
-	// Breadcrumb trail for the search result: home → blog → post.
-	const breadcrumbs = $derived(
-		type === 'article'
-			? escapeJson({
-					'@context': 'https://schema.org',
-					'@type': 'BreadcrumbList',
-					itemListElement: [
-						{ name: tr('nav.home'), url: homeUrl },
-						{ name: tr('blog.title'), url: blogUrl },
-						{ name: crumb || title, url: canonical }
-					].map((item, index) => ({
-						'@type': 'ListItem',
-						position: index + 1,
-						name: item.name,
-						item: item.url
-					}))
-				})
-			: ''
+	// escaped so a title can never close the script element early. The two
+	// blocks sit in one script as an array, which is valid JSON-LD.
+	const jsonLd = $derived(
+		escapeJson([
+			{
+				'@context': 'https://schema.org',
+				'@type': 'BlogPosting',
+				headline: name,
+				datePublished: iso(published),
+				dateModified: iso(modified ?? published),
+				image: ogImage,
+				// The about page is the author's public page.
+				author: { '@type': 'Person', name: site.author, url: urlFor('/rolam') },
+				publisher: { '@type': 'Organization', name: site.name, url: page.url.origin },
+				mainEntityOfPage: canonical,
+				inLanguage: page.data.locale
+			},
+			{
+				'@context': 'https://schema.org',
+				'@type': 'BreadcrumbList',
+				itemListElement: [
+					{ name: tr('nav.home'), url: urlFor('/') },
+					{ name: tr('blog.title'), url: urlFor('/blog') },
+					{ name, url: canonical }
+				].map((item, index) => ({
+					'@type': 'ListItem',
+					position: index + 1,
+					name: item.name,
+					item: item.url
+				}))
+			}
+		])
 	);
 </script>
 
@@ -106,17 +101,16 @@
 	<meta property="og:image" content={ogImage} />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content={type === 'article' ? title : site.name} />
+	<meta property="og:image:alt" content={type === 'article' ? name : site.name} />
 	<meta name="twitter:card" content="summary_large_image" />
 
 	{#if type === 'article'}
 		{#if published}
-			<meta property="article:published_time" content={`${published}T00:00:00Z`} />
+			<meta property="article:published_time" content={iso(published)} />
 		{/if}
 		{#each tags as tag (tag)}
 			<meta property="article:tag" content={tag} />
 		{/each}
-		{@html `<script type="application/ld+json">${structured}</script>`}
-		{@html `<script type="application/ld+json">${breadcrumbs}</script>`}
+		{@html `<script type="application/ld+json">${jsonLd}</script>`}
 	{/if}
 </svelte:head>
