@@ -12,10 +12,20 @@
 		published?: string;
 		/** ISO date (YYYY-MM-DD) of the last text change. Defaults to `published`. */
 		modified?: string;
+		/** Plain page name for the breadcrumb trail. Defaults to `title`. */
+		crumb?: string;
 		tags?: string[];
 	};
 
-	let { title, description, type = 'website', published, modified, tags = [] }: Props = $props();
+	let {
+		title,
+		description,
+		type = 'website',
+		published,
+		modified,
+		crumb,
+		tags = []
+	}: Props = $props();
 
 	// The site answers on one origin in both languages, so the canonical URL is
 	// the current path without any query string.
@@ -24,6 +34,12 @@
 	const summary = $derived(description || tr('site.description'));
 	// The about page is the author's public page, so it serves as the author URL.
 	const authorUrl = $derived(`${page.url.origin}/rolam`);
+	// English will live under a path prefix and Hungarian stays at the root. The
+	// prefix is read from the current path, like the canonical, so the URLs below
+	// follow the language automatically once the prefix routes exist.
+	const langPrefix = $derived(/^\/en(?=\/|$)/.test(page.url.pathname) ? '/en' : '');
+	const homeUrl = $derived(`${page.url.origin}${langPrefix}/`);
+	const blogUrl = $derived(`${page.url.origin}${langPrefix}/blog`);
 
 	function escapeJson(value: object): string {
 		return JSON.stringify(value).replace(/</g, '\\u003c');
@@ -60,9 +76,9 @@
 					'@context': 'https://schema.org',
 					'@type': 'BreadcrumbList',
 					itemListElement: [
-						{ name: tr('nav.home'), url: `${page.url.origin}/` },
-						{ name: tr('blog.title'), url: `${page.url.origin}/blog` },
-						{ name: title, url: canonical }
+						{ name: tr('nav.home'), url: homeUrl },
+						{ name: tr('blog.title'), url: blogUrl },
+						{ name: crumb || title, url: canonical }
 					].map((item, index) => ({
 						'@type': 'ListItem',
 						position: index + 1,

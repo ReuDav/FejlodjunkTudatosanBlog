@@ -12,6 +12,7 @@
 	type="article"
 	published={data.post.date}
 	modified={data.post.modified}
+	crumb={data.post.title}
 	tags={data.post.tags}
 />
 
