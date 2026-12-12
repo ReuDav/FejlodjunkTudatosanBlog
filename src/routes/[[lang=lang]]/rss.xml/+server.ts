@@ -1,5 +1,6 @@
 import type { RequestHandler } from './$types';
-import { DEFAULT_LOCALE, isLocale, t } from '$lib/i18n';
+import { DEFAULT_LOCALE, isLocale, t, type Locale } from '$lib/i18n';
+import { localePath } from '$lib/i18n/paths';
 import { getAllPosts, type Post } from '$lib/server/posts';
 import { site } from '$lib/data/site';
 import { escapeXml } from '$lib/server/xml';
@@ -27,9 +28,15 @@ function pubDate(isoDate: string): string {
 	return new Date(`${isoDate}T12:00:00Z`).toUTCString();
 }
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async ({ url, params }) => {
+	// `/en/rss.xml` is the English feed; the old `?lang=en` on `/rss.xml` still
+	// works until the plan moves readers to the new URL.
 	const requested = url.searchParams.get('lang');
-	const locale = isLocale(requested) ? requested : DEFAULT_LOCALE;
+	const locale: Locale = isLocale(params.lang)
+		? params.lang
+		: isLocale(requested)
+			? requested
+			: DEFAULT_LOCALE;
 
 	const all = await getAllPosts();
 
@@ -47,7 +54,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))
 		.slice(0, MAX_ITEMS);
 	const origin = url.origin;
-	const self = `${origin}/rss.xml${locale === DEFAULT_LOCALE ? '' : `?lang=${locale}`}`;
+	const self = `${origin}${localePath('/rss.xml', locale)}`;
 
 	// The feed reports the last text change of each post and of the channel, so a
 	// corrected post moves to the top of the reader's list without a new slug.
