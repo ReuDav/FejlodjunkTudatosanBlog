@@ -55,7 +55,7 @@ async function readDisk(): Promise<string[] | null> {
 const remembered = new Set<string>();
 
 /** Every slug that is gone for good. */
-export async function goneSlugs(): Promise<Set<string>> {
+async function goneSlugs(): Promise<Set<string>> {
 	const stored = (await readDisk()) ?? bundledSlugs();
 	return new Set([...stored, ...remembered]);
 }

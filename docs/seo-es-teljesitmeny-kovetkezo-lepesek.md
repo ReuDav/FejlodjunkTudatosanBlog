@@ -11,9 +11,41 @@ Minden pontnál ott van, miért éri meg.
   Miért éri meg: eddig a publikálás dátuma volt mindenhol, így a javított poszt régi dátumot mutatott, és a kereső lassabban kúszott rá újra.
 - **„Frissítve” sor a poszt fejlécében** – kész. Csak akkor jelenik meg, ha a `modified` későbbi a publikálás dátumánál. Commit: `5375b65`.
   Miért éri meg: az olvasó látja, hogy a cikk naprakész, és ez ugyanazt a dátumot mutatja, amit a sitemap és a JSON-LD `dateModified` ad.
+- **301 és 410 a régi címekre** – kész. A mozgatott poszt 301-et kap az új címre, a végleg törölt poszt 410-et a 404 helyett. Részletek: [Átirányítás és törölt posztok](#átirányítás-és-törölt-posztok-301--410). Commitok: `08f217c`, `d8805d3`.
 - **`Person` JSON-LD a `/rolam` oldalon** – kész. A `Seo` komponens `person` propja egy `Person` blokkot ad: `name`, `email`, `url`, `sameAs` (GitHub, LinkedIn). Commit: `0fb420b`.
   Miért éri meg: a kereső és az AI-válaszok így tudják, ki írja a blogot, és a `sameAs` hivatkozások összekötik a szerzőt a profiljaival.
   A `BlogPosting` szerzője továbbra is a `/rolam` oldalra mutat, ezért a két adat nem mond ellent egymásnak.
+
+## Átirányítás és törölt posztok (301 / 410)
+
+A blog route (`src/routes/blog/[slug]/+page.server.ts`) csak akkor nézi ezt, ha a kért slughoz nincs poszt. A sorrend: 301, aztán 410, végül 404. Így egy átnevezett poszt soha nem esik 404-be, és egy törölt poszt nem ad téves 301-et.
+
+**1. Két lista, két helyen**
+
+- `REDIRECTS` a `src/lib/data/postRedirects.ts` fájlban: régi slug → új slug. Ide akkor kerül sor, ha egy már publikált poszt új címet kap, és a régi linknek meg kell maradnia. A válasz 301 a `/blog/<új-slug>` címre, így a régi link értéke nem vész el. Üresen indul, csak példasor van benne kommentben, és kézzel kell bővíteni.
+- `GONE` a `content/gone.json` fájlban: olyan slugok, amik már voltak publikálva, és végleg törölve lettek. A válasz 410. Ez azt mondja a keresőnek, hogy az oldal nem jön vissza, ezért hamarabb kiveszi, mint egy 404 után. Ezt a lista az admin tölti, kézzel is bővíthető.
+
+**2. Automatikus átnevezés-felismerés**
+
+Ha a fájl neve és a frontmatter `slug` mezője eltér, a régi link magától 301-et kap. Például: a fájl `regi-nev.hu.md`, de a fejlécben `slug: uj-nev` áll. A régi `/blog/regi-nev` címre a válasz 301 a `/blog/uj-nev` címre, és ehhez nem kell a `REDIRECTS` listát szerkeszteni.
+
+Ezt a `renamedTo()` függvény teszi (`src/lib/server/posts.ts`). Az összes posztot végignézi, ezért csak a 404-es útvonalon fut, a normál oldalkiszolgálást nem lassítja.
+
+**3. Törlés az adminból**
+
+Az admin törlése magától beírja a slugot a GONE listába, ha a slughoz már egyetlen nyelvi változat sem maradt. A lista helye: `content/gone.json` (logika: `src/lib/server/gone.ts`).
+
+- Írható lemezen a fájl azonnal frissül, és a régi link a következő kérésre 410-et ad.
+- A Vercel lemeze csak olvasható: ott az írás nem hibázik el, de a slug csak a futó példány memóriájában marad. A logban ilyenkor ez a sor jelenik meg: `gone list: ... is not writable`.
+- Tartós eredményhez a `content/gone.json` fájlt commitolni kell, és deploy kell hozzá.
+
+**4. Mikor kell deploy a módosításhoz**
+
+- `postRedirects.ts` (`REDIRECTS`): a fájl a build idején bekerül a kódba, futásidőben nem olvassa a szerver. Szerkesztés után tehát deploy (vagy új build) kell. Helyi fejlesztésnél a dev szerver újratöltése elég.
+- `content/gone.json`: helyben futásidőben olvassuk, ezért a szerkesztés azonnal látszik. A Vercelen a build idejére beágyazott példány számít, ezért ott commit és deploy kell.
+- Átnevezés (fájlnév és `slug` eltérés): a posztokat a szerver futásidőben olvassa a lemezről vagy az API-ból, ezért helyben azonnal működik; a Vercelen a beágyazott példány miatt deploy kell.
+
+Miért éri meg: a régi linkek nem halnak meg, és a kereső pontosan tudja, melyik cím él tovább, és melyik tűnt el végleg.
 
 ## Nyitott pontok
 

@@ -1,31 +1,18 @@
 /**
- * URL bookkeeping for posts that moved or are gone. The blog route reads these
- * lists only when the requested slug has no post.
+ * Old slug → current slug, for posts that moved and whose old link must keep
+ * working. The blog route answers 301 to the new slug, so the old URL keeps its
+ * value instead of dying on a 404.
  *
- * `REDIRECTS`: old slug → current slug. Add a line when a published post gets a
- * new slug, so the old link keeps its value through a 301 instead of dying on a
- * 404.
- *
- * `GONE`: slugs that were published once and are removed for good. They answer
- * 410, which tells the search engine the page is not coming back, and it drops
- * the URL sooner than it would after a 404. A post that the admin deletes is
- * added to this list on its own: `content/gone.json` (see `server/gone.ts`).
+ * A post that only got a new file name does not need a line here: the route
+ * finds that on its own. A deleted post belongs to the gone list in
+ * `content/gone.json`, which the admin fills on its own.
  */
 export const REDIRECTS: Record<string, string> = {
 	// 'regi-cim': 'uj-cim'
 };
 
-export const GONE: string[] = [
-	// 'torolt-bejegyzes'
-];
-
 /** The new slug for an old one, or undefined when there is no known move. */
 export function redirectTarget(slug: string): string | undefined {
-	if (!Object.hasOwn(REDIRECTS, slug)) return undefined;
-	return REDIRECTS[slug];
-}
-
-/** True when the slug was published once and is permanently removed. */
-export function isGone(slug: string): boolean {
-	return GONE.includes(slug);
+	// A plain lookup would answer for names like `constructor`.
+	return Object.hasOwn(REDIRECTS, slug) ? REDIRECTS[slug] : undefined;
 }

@@ -300,6 +300,15 @@ function countMinutes(body: string): number {
 
 /* ------------------------------- reading ------------------------------- */
 
+/** The file's text, from the disk or from the copy the build embedded. */
+async function readRaw(file: string): Promise<string | undefined> {
+	try {
+		return await fs.readFile(path.join(POSTS_DIR, file), 'utf8');
+	} catch {
+		return bundledFor(file);
+	}
+}
+
 async function readPost(file: string): Promise<Post | null> {
 	const match = path.basename(file).match(FILE_PATTERN);
 	if (!match?.groups) return null;
@@ -483,16 +492,18 @@ export async function getPost(
 /**
  * The current slug of a post whose file name no longer matches its frontmatter
  * slug. An old link only carries the file name, so a rename answers with a 301
- * to the new slug instead of a 404.
+ * to the new slug instead of a 404. Only the files of that one name are read,
+ * so the answer does not parse and render every post.
  */
 export async function renamedTo(slug: string): Promise<string | undefined> {
-	const posts = await getAllPosts();
+	for (const file of await listFiles()) {
+		if (FILE_PATTERN.exec(file)?.groups?.slug !== slug) continue;
 
-	for (const post of posts) {
-		if (post.slug === slug) continue;
+		const raw = await readRaw(file);
+		if (!raw) continue;
 
-		const fileSlug = post.file.replace(/\.(hu|en)\.(md|markdown|txt)$/i, '');
-		if (fileSlug === slug) return post.slug;
+		const current = splitFrontmatter(raw).data.slug;
+		if (current && slugify(current) !== slug) return slugify(current);
 	}
 
 	return undefined;
