@@ -1,12 +1,19 @@
 # SEO és teljesítmény – következő lépések
 
-Állapot: 2026-12-09. Érték szerint rendezve, a legfontosabb elöl.
+Állapot: 2026-12-12. Érték szerint rendezve, a legfontosabb elöl.
 Minden pontnál ott van, miért éri meg.
 
 ## Elkészült (a korábbi lista pontjai)
 
 - **5. Placeholder kontakt adatok** – kész. `src/lib/data/site.ts`: `reucovd@gmail.com`, `https://github.com/ReuDav`. Commit: `0ef697d`.
 - **6. `noindex` a `/szerkesztes-helyben` oldalra** – kész. Meta tag már volt; most `x-robots-tag: noindex` fejléc (`src/hooks.server.ts`) és `Disallow: /szerkesztes-helyben` a `robots.txt`-ben. Commit: `0ef697d`.
+- **Sitemap és RSS a szerkesztés napjából** – kész. A sitemap `lastmod` és az RSS `pubDate` most a poszt `modified` dátumát használja, a `lastBuildDate` a legfrissebb ilyen dátum. Commit: `8c410ca`.
+  Miért éri meg: eddig a publikálás dátuma volt mindenhol, így a javított poszt régi dátumot mutatott, és a kereső lassabban kúszott rá újra.
+- **„Frissítve” sor a poszt fejlécében** – kész. Csak akkor jelenik meg, ha a `modified` későbbi a publikálás dátumánál. Commit: `5375b65`.
+  Miért éri meg: az olvasó látja, hogy a cikk naprakész, és ez ugyanazt a dátumot mutatja, amit a sitemap és a JSON-LD `dateModified` ad.
+- **`Person` JSON-LD a `/rolam` oldalon** – kész. A `Seo` komponens `person` propja egy `Person` blokkot ad: `name`, `email`, `url`, `sameAs` (GitHub, LinkedIn). Commit: `0fb420b`.
+  Miért éri meg: a kereső és az AI-válaszok így tudják, ki írja a blogot, és a `sameAs` hivatkozások összekötik a szerzőt a profiljaival.
+  A `BlogPosting` szerzője továbbra is a `/rolam` oldalra mutat, ezért a két adat nem mond ellent egymásnak.
 
 ## Nyitott pontok
 
@@ -45,6 +52,8 @@ Miért éri meg: a `dateModified`, `publisher`, a szerző `url` mezője és a `B
 A `/` és a `/blog` a legutóbbi poszt dátumát kapja, mert posztokat mutat. A `/rolam`, `/projektek`, `/kapcsolat` dátumát kézzel kell frissíteni a `PAGES` listában (`src/routes/sitemap.xml/+server.ts`), amikor a szövegük változik. Szándékosan nem build-dátum: az minden deploynál azt állítaná, hogy minden oldal változott.
 
 Miért éri meg: a kereső ritkábban kúszik újra olyan oldalt, amelyről nem tudja, mikor változott.
+
+A posztbejegyzések `lastmod`-ja már nem a publikálás dátuma, hanem a `modified` (lásd az Elkészült listát). A statikus oldalak dátuma továbbra is kézi.
 
 ### 7. Kapcsolódó posztok és tag oldalak
 Most nincs belső hivatkozás poszt és poszt között, és a tagek csak szövegek.
