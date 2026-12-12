@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { env } from '$env/dynamic/private';
-import { slugify } from './posts';
+import { slugify } from './slug';
 import {
 	deleteRemoteImage,
 	listRemoteImages,

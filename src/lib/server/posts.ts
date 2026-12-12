@@ -5,6 +5,9 @@ import { env } from '$env/dynamic/private';
 import { OG_CARDS } from '$lib/data/og-cards';
 import type { LocalisedPost, Post, PostGroup, PostLang, PostMeta } from '$lib/types';
 import { deleteRemotePost, listRemotePosts, remoteConfigured, saveRemotePost } from './blogApi';
+import { imageSize, type ImageSize } from './imageSize';
+import { readImage } from './media';
+import { slugify } from './slug';
 import {
 	MAX_BODY_LENGTH,
 	MAX_DESCRIPTION_LENGTH,
@@ -107,6 +110,8 @@ async function renderHtml(key: string, body: string): Promise<string> {
 		html = `<pre>${escapeHtml(body)}</pre>`;
 	}
 
+	html = await decorateImages(html);
+
 	if (renderCache.size >= RENDER_CACHE_LIMIT) renderCache.clear();
 	renderCache.set(key, html);
 
@@ -189,16 +194,8 @@ function firstHeading(body: string): string | undefined {
 	return match ? match[1].trim() : undefined;
 }
 
-export function slugify(input: string): string {
-	return input
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '')
-		.slice(0, 70)
-		.replace(/-+$/g, '');
-}
+// Re-exported for the admin, which has always imported it from here.
+export { slugify };
 
 function titleFromSlug(slug: string): string {
 	return slug
@@ -216,6 +213,84 @@ function titleFromSlug(slug: string): string {
 function ogImageFor(slug: string, lang: PostLang): string | undefined {
 	const card = `/og/${slug}.${lang}.jpg`;
 	return OG_CARDS.includes(card) ? card : undefined;
+}
+
+/**
+ * The pixel size of an uploaded image, cached by name. An upload gets a unique
+ * name, so the bytes behind a name never change; a miss is cached too, because
+ * a missing file or an unreadable header is not worth a second read.
+ */
+const sizeCache = new Map<string, ImageSize | null>();
+const SIZE_CACHE_LIMIT = 200;
+
+async function mediaSize(name: string): Promise<ImageSize | null> {
+	const cached = sizeCache.get(name);
+	if (cached !== undefined) return cached;
+
+	let size: ImageSize | null = null;
+	try {
+		const data = await readImage(name);
+		if (data) size = imageSize(new Uint8Array(data)) ?? null;
+	} catch {
+		size = null;
+	}
+
+	if (sizeCache.size >= SIZE_CACHE_LIMIT) sizeCache.clear();
+	sizeCache.set(name, size);
+
+	return size;
+}
+
+/** `/media/name.png` as a name, or undefined for any other source. */
+function mediaNameFromSrc(src: string): string | undefined {
+	const path = src.split(/[?#]/)[0];
+	if (!path.startsWith('/media/')) return undefined;
+
+	try {
+		return decodeURIComponent(path.slice('/media/'.length));
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Post images are lazy and carry their size, so a picture below the fold does
+ * not load early and the text does not shift while it arrives. Only images from
+ * /media can be measured without downloading them; a remote image keeps no size
+ * attributes but is still lazy.
+ */
+async function decorateImages(html: string): Promise<string> {
+	const sources = new Set<string>();
+	for (const match of html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)) sources.add(match[1]);
+
+	const sizes = new Map<string, ImageSize>();
+	await Promise.all(
+		[...sources].map(async (src) => {
+			const name = mediaNameFromSrc(src);
+			if (!name) return;
+
+			const size = await mediaSize(name);
+			if (size) sizes.set(src, size);
+		})
+	);
+
+	return html.replace(/<img\b[^>]*>/g, (tag) => {
+		const src = tag.match(/\bsrc="([^"]+)"/)?.[1] ?? '';
+		const size = sizes.get(src);
+
+		const extra = [
+			size && !/\bwidth=/.test(tag) ? `width="${size.width}" height="${size.height}"` : '',
+			/\bloading=/.test(tag) ? '' : 'loading="lazy"'
+		]
+			.filter(Boolean)
+			.join(' ');
+
+		if (!extra) return tag;
+
+		const end = tag.endsWith('/>') ? '/>' : '>';
+		const start = tag.slice(0, -end.length).trimEnd();
+		return `${start} ${extra}${end}`;
+	});
 }
 
 function countMinutes(body: string): number {
