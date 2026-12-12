@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { isGone, redirectTarget } from '$lib/data/postRedirects';
+import { isGoneSlug } from '$lib/server/gone';
 import { getPost, renamedTo } from '$lib/server/posts';
 import type { PageServerLoad } from './$types';
 
@@ -12,7 +13,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		const target = redirectTarget(params.slug) ?? (await renamedTo(params.slug));
 
 		if (target) redirect(301, `/blog/${target}`);
-		if (isGone(params.slug)) error(410, 'Ez a bejegyzés végleg törölve lett.');
+		// `GONE` holds the hand-written entries; the rest come from the admin.
+		if (isGone(params.slug) || (await isGoneSlug(params.slug))) {
+			error(410, 'Ez a bejegyzés végleg törölve lett.');
+		}
 
 		error(404, 'Post not found');
 	}

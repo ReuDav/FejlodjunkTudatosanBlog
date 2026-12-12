@@ -8,7 +8,8 @@
  *
  * `GONE`: slugs that were published once and are removed for good. They answer
  * 410, which tells the search engine the page is not coming back, and it drops
- * the URL sooner than it would after a 404.
+ * the URL sooner than it would after a 404. A post that the admin deletes is
+ * added to this list on its own: `content/gone.json` (see `server/gone.ts`).
  */
 export const REDIRECTS: Record<string, string> = {
 	// 'regi-cim': 'uj-cim'

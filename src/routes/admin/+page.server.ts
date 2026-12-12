@@ -9,6 +9,7 @@ import {
 	type PostLang
 } from '$lib/server/posts';
 import { deleteImage, listImages, saveImage } from '$lib/server/media';
+import { markGone } from '$lib/server/gone';
 import { credentialWarnings, requireSession } from '$lib/server/auth';
 import { isValidSlug } from '$lib/server/validate';
 import type { Actions, PageServerLoad } from './$types';
@@ -143,6 +144,11 @@ export const actions: Actions = {
 		if (removed === 0) {
 			return fail(404, result({ error: 'Nem található ilyen bejegyzés.' }));
 		}
+
+		// The old link of a slug with no post left answers 410, not 404. Deleting
+		// one language of a post keeps the slug alive in the other one.
+		const groups = await getPostGroups();
+		if (!groups.some((group) => group.slug === slug)) await markGone(slug);
 
 		return result({ success: `Törölve: ${removed} fájl.` });
 	},
