@@ -480,6 +480,24 @@ export async function getPost(
 	return { post: other, requested: locale };
 }
 
+/**
+ * The current slug of a post whose file name no longer matches its frontmatter
+ * slug. An old link only carries the file name, so a rename answers with a 301
+ * to the new slug instead of a 404.
+ */
+export async function renamedTo(slug: string): Promise<string | undefined> {
+	const posts = await getAllPosts();
+
+	for (const post of posts) {
+		if (post.slug === slug) continue;
+
+		const fileSlug = post.file.replace(/\.(hu|en)\.(md|markdown|txt)$/i, '');
+		if (fileSlug === slug) return post.slug;
+	}
+
+	return undefined;
+}
+
 /* ------------------------------- writing ------------------------------- */
 
 export type SaveInput = {
