@@ -1,6 +1,6 @@
 # Terv: magyar és angol külön URL-en, `hreflang`-gal
 
-Állapot: terv, semmi nincs implementálva. 2026-12-09.
+Állapot: folyamatban, az 1–4. lépés kész. 2026-12-15.
 Kiindulás: ma a hu és az en ugyanazon az URL-en él, és csak a `locale` cookie dönti el, melyik jön le. Ezért nincs `hreflang`, a canonical mindkét nyelven ugyanaz, és a sitemap slugonként egy bejegyzést ad.
 
 ## 1. Döntés: melyik URL-séma legyen
@@ -155,10 +155,10 @@ Ma a `getPost()` visszaesik a másik nyelvre, és ugyanaz a HTML 200-zal kijön 
 
 ## 12. Sorrend, ahogy érdemes megcsinálni
 
-1. `params/lang.ts` + a route-ok áthelyezése a `[[lang=lang]]` alá, linkek nélkül. Cél: a `/` és az `/en` kiszolgál, a régi URL-ek működnek.
-2. Hook: nyelv a pathname-ből, cookie kivétele. Ellenőrzés: `<html lang>` mindkét URL-en helyes.
-3. `localize()` segédfüggvény, és mind a 16 belső link átállítása.
-4. Nyelvválasztó linkké alakítása, `/locale` route törlése.
+1. ✅ Kész. `params/lang.ts` + a route-ok áthelyezése a `[[lang=lang]]` alá, linkek nélkül. Cél: a `/` és az `/en` kiszolgál, a régi URL-ek működnek.
+2. ✅ Kész. Hook: nyelv a pathname-ből, cookie kivétele. Ellenőrzés: `<html lang>` mindkét URL-en helyes.
+3. ✅ Kész. `localize()` segédfüggvény (`localePath`), és mind a 16 belső link átállítása.
+4. ✅ Kész. Nyelvválasztó linkké alakítása, `/locale` route törlése.
 5. `Seo.svelte`: canonical + `hreflang` + `og:locale:alternate`.
 6. Hiányzó fordítás szabálya (`getPost`, lista, 302), `blog.fallback` kivezetése.
 7. Sitemap `xhtml:link` + RSS új útvonal.
