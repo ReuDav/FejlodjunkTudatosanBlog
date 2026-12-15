@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { tr, trDate } from '$lib/i18n/ui';
+	import { localePath } from '$lib/i18n/paths';
 	import type { PostMeta } from '$lib/types';
 
 	let {
@@ -9,6 +11,7 @@
 	}: { post: PostMeta; fallback?: boolean; level?: 2 | 3 } = $props();
 
 	const headingTag = $derived(level === 2 ? 'h2' : 'h3');
+	const href = $derived(localePath(`/blog/${post.slug}`, page.data.locale));
 </script>
 
 <article class="flex flex-col gap-1 border-b border-line py-5">
@@ -22,7 +25,7 @@
 	</div>
 
 	<svelte:element this={headingTag} class="text-[1.2rem] sm:text-[1.4rem]">
-		<a class="no-underline hover:text-accent" href="/blog/{post.slug}">{post.title}</a>
+		<a class="no-underline hover:text-accent" {href}>{post.title}</a>
 	</svelte:element>
 
 	{#if post.description}
@@ -35,7 +38,7 @@
 				<span class="tag">{tag}</span>
 			{/each}
 		</div>
-		<a class="whitespace-nowrap text-[0.88rem] no-underline hover:text-accent" href="/blog/{post.slug}"
+		<a class="whitespace-nowrap text-[0.88rem] no-underline hover:text-accent" {href}
 			>{tr('blog.readMore')} →</a
 		>
 	</div>

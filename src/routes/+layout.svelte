@@ -3,6 +3,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import { tr } from '$lib/i18n/ui';
+	import { localePath } from '$lib/i18n/paths';
 	import Header from '$lib/components/Header.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import type { LayoutProps } from './$types';
@@ -25,7 +26,7 @@
 </script>
 
 <svelte:head>
-	<link rel="alternate" type="application/rss+xml" title={tr('site.tagline')} href="/rss.xml" />
+	<link rel="alternate" type="application/rss+xml" title={tr('site.tagline')} href={localePath('/rss.xml', page.data.locale)} />
 </svelte:head>
 
 <div id="top"></div>

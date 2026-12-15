@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tr } from '$lib/i18n/ui';
+	import { localePath } from '$lib/i18n/paths';
 	import { site } from '$lib/data/site';
 	import PostCard from '$lib/components/PostCard.svelte';
 	import ModelViewer from '$lib/components/ModelViewer.svelte';
@@ -25,26 +26,26 @@
 			<nav class="mt-7" aria-label={tr('hero.links.label')}>
 				<ul class="flex flex-wrap gap-x-6 gap-y-2 text-[0.92rem]">
 					<li>
-						<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/blog"
+						<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href={localePath('/blog', data.locale)}
 							>{tr('hero.cta.blog')} <span aria-hidden="true">→</span></a
 						>
 					</li>
 					<li>
-						<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href="/rolam"
+						<a class="border-b border-line-strong pb-0.5 no-underline hover:border-accent" href={localePath('/rolam', data.locale)}
 							>{tr('nav.about')} <span aria-hidden="true">→</span></a
 						>
 					</li>
 					<li>
 						<a
 							class="border-b border-line-strong pb-0.5 no-underline hover:border-accent"
-							href="/projektek"
+							href={localePath('/projektek', data.locale)}
 							>{tr('nav.projects')} <span aria-hidden="true">→</span></a
 						>
 					</li>
 					<li>
 						<a
 							class="border-b border-line-strong pb-0.5 no-underline hover:border-accent"
-							href="/kapcsolat"
+							href={localePath('/kapcsolat', data.locale)}
 							>{tr('nav.contact')} <span aria-hidden="true">→</span></a
 						>
 					</li>
@@ -69,7 +70,7 @@
 		<div class="flex flex-wrap items-baseline justify-between gap-3">
 			<h2 class="text-[clamp(1.3rem,3vw,1.9rem)]">{tr('latest.title')}</h2>
 			{#if data.total > 0}
-				<a class="text-[0.88rem] no-underline text-muted hover:text-accent" href="/blog"
+				<a class="text-[0.88rem] no-underline text-muted hover:text-accent" href={localePath('/blog', data.locale)}
 					>{tr('latest.more')} →</a
 				>
 			{/if}

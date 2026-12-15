@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tr, trDate } from '$lib/i18n/ui';
+	import { localePath } from '$lib/i18n/paths';
 	import Seo from '$lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 
@@ -18,7 +19,7 @@
 />
 
 <article class="wrap pb-16 pt-8 sm:pt-12">
-	<a class="mb-7 inline-block text-[0.88rem] text-muted no-underline hover:text-accent" href="/blog"
+	<a class="mb-7 inline-block text-[0.88rem] text-muted no-underline hover:text-accent" href={localePath('/blog', data.locale)}
 		>← {tr('blog.back')}</a
 	>
 
@@ -62,6 +63,6 @@
 	</div>
 
 	<footer class="mt-10 border-t border-line pt-6">
-		<a class="btn btn-ghost" href="/blog">← {tr('blog.back')}</a>
+		<a class="btn btn-ghost" href={localePath('/blog', data.locale)}>← {tr('blog.back')}</a>
 	</footer>
 </article>

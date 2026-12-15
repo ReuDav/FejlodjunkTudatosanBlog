@@ -2,6 +2,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tr } from '$lib/i18n/ui';
+	import { localePath, stripLocale } from '$lib/i18n/paths';
 	import { site } from '$lib/data/site';
 	import LanguageSwitcher from './LanguageSwitcher.svelte';
 
@@ -12,7 +13,7 @@
 		{ href: '/kapcsolat', label: 'nav.contact' as const }
 	];
 
-	const path = $derived(page.url.pathname);
+	const path = $derived(stripLocale(page.url.pathname));
 
 	let menuOpen = $state(false);
 
@@ -35,7 +36,7 @@
 	<div class="wrap flex min-h-[3.6rem] items-center gap-2">
 		<a
 			class="mr-auto truncate font-display text-[0.82rem] tracking-[-0.01em] no-underline hover:text-accent xs:text-[0.95rem] sm:text-[1.05rem]"
-			href="/"
+			href={localePath('/', page.data.locale)}
 		>
 			{site.name}
 		</a>
@@ -46,7 +47,7 @@
 					class="border-b py-1 no-underline {isActive(item.href)
 						? 'border-ink text-ink'
 						: 'border-transparent text-ink-soft hover:border-ink hover:text-ink'}"
-					href={item.href}
+					href={localePath(item.href, page.data.locale)}
 					aria-current={isActive(item.href) ? 'page' : undefined}
 				>
 					{tr(item.label)}
@@ -94,7 +95,7 @@
 						class="border-b border-line py-3.5 text-[1rem] no-underline last:border-b-0 {isActive(item.href)
 							? 'text-accent'
 							: 'text-ink'}"
-						href={item.href}
+						href={localePath(item.href, page.data.locale)}
 						aria-current={isActive(item.href) ? 'page' : undefined}
 						onclick={() => (menuOpen = false)}
 					>
