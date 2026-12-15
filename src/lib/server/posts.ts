@@ -477,16 +477,20 @@ export async function getPostsForLocale(locale: PostLang): Promise<LocalisedPost
 export async function getPost(
 	slug: string,
 	locale: PostLang
-): Promise<{ post: Post; requested: PostLang } | null> {
+): Promise<{ post: Post; requested: PostLang; available: PostLang[] } | null> {
 	const posts = await getAllPosts();
 	const forSlug = posts.filter((post) => post.slug === slug);
 	if (forSlug.length === 0) return null;
 
+	// The languages that exist for this slug, so the page can list its true
+	// alternates in hreflang.
+	const available = forSlug.map((post) => post.lang);
+
 	const exact = forSlug.find((post) => post.lang === locale);
-	if (exact) return { post: exact, requested: locale };
+	if (exact) return { post: exact, requested: locale, available };
 
 	const other = forSlug[0];
-	return { post: other, requested: locale };
+	return { post: other, requested: locale, available };
 }
 
 /**

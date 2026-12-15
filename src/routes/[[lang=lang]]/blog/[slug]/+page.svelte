@@ -16,6 +16,7 @@
 	crumb={data.post.title}
 	image={data.post.ogImage}
 	tags={data.post.tags}
+	translations={data.translations}
 />
 
 <article class="wrap pb-16 pt-8 sm:pt-12">

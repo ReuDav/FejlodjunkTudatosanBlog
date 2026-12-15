@@ -21,6 +21,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 
 	return {
 		post: result.post,
-		fallback: result.post.lang !== locals.locale
+		fallback: result.post.lang !== locals.locale,
+		translations: result.available
 	};
 };
