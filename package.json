@@ -8,6 +8,8 @@
     "prepare": "svelte-kit sync",
     "build": "vite build",
     "prebuild": "node scripts/og-cards.mjs",
+    "prebuild:vercel": "node scripts/og-cards.mjs",
+    "build:vercel": "node scripts/build-vercel.mjs",
     "preview": "vite preview",
     "og": "node scripts/og-cards.mjs",
     "pentest": "npm run build && node scripts/pentest.mjs",
