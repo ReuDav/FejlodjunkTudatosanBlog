@@ -1,6 +1,6 @@
 # Terv: magyar és angol külön URL-en, `hreflang`-gal
 
-Állapot: folyamatban, az 1–4. lépés kész. 2026-12-15.
+Állapot: folyamatban, az 1–6. lépés kész. 2026-12-15.
 Kiindulás: ma a hu és az en ugyanazon az URL-en él, és csak a `locale` cookie dönti el, melyik jön le. Ezért nincs `hreflang`, a canonical mindkét nyelven ugyanaz, és a sitemap slugonként egy bejegyzést ad.
 
 ## 1. Döntés: melyik URL-séma legyen
@@ -159,8 +159,8 @@ Ma a `getPost()` visszaesik a másik nyelvre, és ugyanaz a HTML 200-zal kijön 
 2. ✅ Kész. Hook: nyelv a pathname-ből, cookie kivétele. Ellenőrzés: `<html lang>` mindkét URL-en helyes.
 3. ✅ Kész. `localize()` segédfüggvény (`localePath`), és mind a 16 belső link átállítása.
 4. ✅ Kész. Nyelvválasztó linkké alakítása, `/locale` route törlése.
-5. `Seo.svelte`: canonical + `hreflang` + `og:locale:alternate`.
-6. Hiányzó fordítás szabálya (`getPost`, lista, 302), `blog.fallback` kivezetése.
+5. ✅ Kész. `Seo.svelte`: canonical + `hreflang` + `og:locale:alternate`.
+6. ✅ Kész. Hiányzó fordítás szabálya (`getPost`, lista, 302), `blog.fallback` kivezetése.
 7. Sitemap `xhtml:link` + RSS új útvonal.
 8. Ellenőrzés és csak utána deploy.
 
