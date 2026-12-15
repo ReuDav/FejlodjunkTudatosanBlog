@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { DEFAULT_LOCALE, LOCALES, type Locale } from '$lib/i18n';
-	import { localePath, stripLocale } from '$lib/i18n/paths';
+	import { localePath } from '$lib/i18n/paths';
 	import { tr } from '$lib/i18n/ui';
 	import { site } from '$lib/data/site';
 
@@ -49,16 +49,13 @@
 	const summary = $derived(description || tr('site.description'));
 	const name = $derived(crumb ?? title);
 
-	// The breadcrumb URLs take the language prefix from the current path, like
-	// the canonical, so the English routes can use them later.
-	const prefix = $derived(/^\/en(?=\/|$)/.test(page.url.pathname) ? '/en' : '');
-	const urlFor = (path: string) => page.url.origin + prefix + path;
+	// Breadcrumb URLs carry the same language prefix as the current page.
+	const urlFor = (path: string) => page.url.origin + localePath(path, locale);
 
 	// hreflang links only to versions that exist. A post without a translation
 	// lists only its own language, and x-default points to the default one.
 	const available = $derived(LOCALES.filter((code) => translations.includes(code)));
-	const basePath = $derived(stripLocale(page.url.pathname));
-	const alternateUrl = (code: Locale) => page.url.origin + localePath(basePath, code);
+	const alternateUrl = (code: Locale) => page.url.origin + localePath(page.url.pathname, code);
 	const xDefault = $derived(
 		available.includes(DEFAULT_LOCALE) ? DEFAULT_LOCALE : available[0]
 	);

@@ -455,16 +455,8 @@ function newestDate(group: PostGroup): string {
 
 /** Newest-first list of the posts that exist in the requested language. */
 export async function getPostsForLocale(locale: PostLang): Promise<PostMeta[]> {
-	const groups = await getPostGroups();
-
-	const posts: PostMeta[] = [];
-
-	for (const group of groups) {
-		const exact = group.posts[locale];
-		if (exact) posts.push(exact);
-	}
-
-	return posts;
+	const posts = await getAllPosts();
+	return posts.filter((post) => post.lang === locale);
 }
 
 /**

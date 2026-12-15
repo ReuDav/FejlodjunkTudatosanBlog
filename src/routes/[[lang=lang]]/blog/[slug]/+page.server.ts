@@ -1,11 +1,11 @@
 import { error, redirect } from '@sveltejs/kit';
 import { redirectTarget } from '$lib/data/postRedirects';
-import { localeFromPath, localePath } from '$lib/i18n/paths';
+import { localePath } from '$lib/i18n/paths';
 import { isGoneSlug } from '$lib/server/gone';
 import { getPost, renamedTo } from '$lib/server/posts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, locals, url }) => {
+export const load: PageServerLoad = async ({ params, locals }) => {
 	const result = await getPost(params.slug, locals.locale);
 
 	if (!result) {
@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		// the search engine drops the URL sooner than it would after a 404.
 		const target = redirectTarget(params.slug) ?? (await renamedTo(params.slug));
 
-		if (target) redirect(301, localePath(`/blog/${target}`, localeFromPath(url.pathname)));
+		if (target) redirect(301, localePath(`/blog/${target}`, locals.locale));
 		if (await isGoneSlug(params.slug)) error(410, 'Ez a bejegyzés végleg törölve lett.');
 
 		error(404, 'Post not found');

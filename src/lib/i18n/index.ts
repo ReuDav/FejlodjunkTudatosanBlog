@@ -7,10 +7,6 @@ export function isLocale(value: unknown): value is Locale {
 	return value === 'hu' || value === 'en';
 }
 
-export function otherLocale(locale: Locale): Locale {
-	return locale === 'hu' ? 'en' : 'hu';
-}
-
 const hu = {
 	'site.tagline': 'Tanulás, tanítás, fejlődés',
 	'site.description': 'Blog a tanulásról, tanításról és tudatos fejlődésről.',
@@ -78,10 +74,7 @@ const hu = {
 	'lang.open': 'Nyelvválasztó megnyitása',
 	'lang.close': 'Bezárás',
 	'lang.title': 'Nyelv',
-	'lang.hint': 'Válaszd ki, milyen nyelven olvasnád az oldalt.',
-	'lang.active': 'Aktív',
-	'lang.switchTo.hu': 'Váltás magyarra',
-	'lang.switchTo.en': 'Váltás angolra'
+	'lang.hint': 'Válaszd ki, milyen nyelven olvasnád az oldalt.'
 } as const;
 
 export type MessageKey = keyof typeof hu;
@@ -154,10 +147,7 @@ const en: Record<MessageKey, string> = {
 	'lang.open': 'Open the language picker',
 	'lang.close': 'Close',
 	'lang.title': 'Language',
-	'lang.hint': 'Choose the language you would like to read the site in.',
-	'lang.active': 'Active',
-	'lang.switchTo.hu': 'Switch to Hungarian',
-	'lang.switchTo.en': 'Switch to English'
+	'lang.hint': 'Choose the language you would like to read the site in.'
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { hu, en };

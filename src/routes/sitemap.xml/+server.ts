@@ -19,22 +19,18 @@ const PAGES: { path: string; lastmod: string | null }[] = [
 	{ path: '/kapcsolat', lastmod: '2026-12-08' }
 ];
 
-type Entry = {
-	/** The bare path without a language prefix (`/blog/slug`). */
-	path: string;
-	lastmod: string;
-	/** The languages this page exists in. */
-	langs: Locale[];
-	/** Lastmod per language when the two versions can differ. */
-	dates?: Partial<Record<Locale, string>>;
-};
+/**
+ * A page or post with the lastmod date of each language it exists in. An
+ * empty string means "no date" (a page without posts yet), while a missing
+ * key means the page does not exist in that language.
+ */
+type Entry = { path: string; dates: Partial<Record<Locale, string>> };
 
 export const GET: RequestHandler = async ({ url }) => {
 	const posts = await getAllPosts();
 
-	// One entry per slug and language, with the newest date of that language's
-	// version. The date is the last text change (`updated`), not the publication
-	// date, because that is what the reader sees changed.
+	// One date per slug and language, the last text change (`updated`) rather
+	// than the publication date, because that is what the reader sees changed.
 	const bySlug = new Map<string, Partial<Record<Locale, string>>>();
 	for (const post of posts) {
 		const dates = bySlug.get(post.slug) ?? {};
@@ -43,57 +39,43 @@ export const GET: RequestHandler = async ({ url }) => {
 		bySlug.set(post.slug, dates);
 	}
 
-	// The homepage and the blog list change with the newest post.
-	const newestPost = [...bySlug.values()]
-		.flatMap((dates) => Object.values(dates))
-		.reduce((latest, date) => (date && date > latest ? date : latest), '');
+	const newestPost = posts.reduce(
+		(latest, post) => (post.modified > latest ? post.modified : latest),
+		''
+	);
 
 	const entries: Entry[] = [
-		...PAGES.map((page) => ({
-			path: page.path,
-			lastmod: page.lastmod ?? newestPost,
-			langs: [...LOCALES]
-		})),
-		...[...bySlug].map(([slug, dates]) => ({
-			path: `/blog/${slug}`,
-			lastmod: Object.values(dates).reduce(
-				(latest, date) => (date && date > latest ? date : latest),
-				''
-			),
-			langs: LOCALES.filter((locale) => dates[locale]),
-			dates
-		}))
+		...PAGES.map((page) => {
+			const date = page.lastmod ?? newestPost;
+			return { path: page.path, dates: { hu: date, en: date } };
+		}),
+		...[...bySlug].map(([slug, dates]) => ({ path: `/blog/${slug}`, dates }))
 	];
 
 	// Each existing translation is its own <url> entry, and every entry lists
 	// the alternates that exist: x-default points to Hungarian when it exists,
 	// otherwise to the first language that does.
-	const alternateLinks = (entry: Entry): string[] =>
-		[
-			...entry.langs.map((locale) => ({ hreflang: locale, locale })),
-			{
-				hreflang: 'x-default',
-				locale: entry.langs.includes(DEFAULT_LOCALE) ? DEFAULT_LOCALE : entry.langs[0]
-			}
-		].map(
-			({ hreflang, locale }) =>
-				`\t\t<xhtml:link rel="alternate" hreflang="${hreflang}" href="${escapeXml(
-					url.origin + localePath(entry.path, locale)
-				)}" />`
-		);
+	const absolute = (path: string, locale: Locale) => escapeXml(url.origin + localePath(path, locale));
 
-	const urls = entries.flatMap((entry) =>
-		entry.langs.map((locale) => {
-			const lastmod = entry.dates?.[locale] ?? entry.lastmod;
+	const urls = entries.flatMap((entry) => {
+		const langs = LOCALES.filter((locale) => entry.dates[locale] !== undefined);
+		const xDefault = langs.includes(DEFAULT_LOCALE) ? DEFAULT_LOCALE : langs[0];
+		const alternates = [...langs, 'x-default'].map((hreflang) => {
+			const locale = hreflang === 'x-default' ? xDefault : (hreflang as Locale);
+			return `\t\t<xhtml:link rel="alternate" hreflang="${hreflang}" href="${absolute(entry.path, locale)}" />`;
+		});
+
+		return langs.map((locale) => {
+			const lastmod = entry.dates[locale];
 			return [
 				'\t<url>',
-				`\t\t<loc>${escapeXml(url.origin + localePath(entry.path, locale))}</loc>`,
+				`\t\t<loc>${absolute(entry.path, locale)}</loc>`,
 				...(lastmod ? [`\t\t<lastmod>${lastmod}</lastmod>`] : []),
-				...alternateLinks(entry),
+				...alternates,
 				'\t</url>'
 			].join('\n');
-		})
-	);
+		});
+	});
 
 	const body = [
 		'<?xml version="1.0" encoding="UTF-8"?>',
