@@ -1,6 +1,6 @@
 import { redirect, type Handle } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from '$lib/i18n';
+import { localeFromPath } from '$lib/i18n/paths';
 import { isLoggedIn } from '$lib/server/auth';
 import { rateLimit } from '$lib/server/rateLimit';
 
@@ -86,8 +86,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	const stored = event.cookies.get(LOCALE_COOKIE);
-	event.locals.locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
+	event.locals.locale = localeFromPath(event.url.pathname);
 
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%lang%', event.locals.locale)
