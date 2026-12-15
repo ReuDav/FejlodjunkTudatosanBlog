@@ -4,11 +4,7 @@
 	import { localePath } from '$lib/i18n/paths';
 	import type { PostMeta } from '$lib/types';
 
-	let {
-		post,
-		fallback = false,
-		level = 3
-	}: { post: PostMeta; fallback?: boolean; level?: 2 | 3 } = $props();
+	let { post, level = 3 }: { post: PostMeta; level?: 2 | 3 } = $props();
 
 	const headingTag = $derived(level === 2 ? 'h2' : 'h3');
 	const href = $derived(localePath(`/blog/${post.slug}`, page.data.locale));
@@ -19,9 +15,6 @@
 		<time datetime={post.date}>{trDate(post.date)}</time>
 		<span aria-hidden="true">·</span>
 		<span>{tr('blog.readingTime', { minutes: post.minutes })}</span>
-		{#if fallback}
-			<span class="rounded border border-accent-soft px-1.5 text-accent">{post.lang.toUpperCase()}</span>
-		{/if}
 	</div>
 
 	<svelte:element this={headingTag} class="text-[1.2rem] sm:text-[1.4rem]">

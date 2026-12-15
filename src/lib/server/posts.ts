@@ -3,7 +3,7 @@ import path from 'node:path';
 import { marked } from 'marked';
 import { env } from '$env/dynamic/private';
 import { OG_CARDS } from '$lib/data/og-cards';
-import type { LocalisedPost, Post, PostGroup, PostLang, PostMeta } from '$lib/types';
+import type { Post, PostGroup, PostLang, PostMeta } from '$lib/types';
 import { deleteRemotePost, listRemotePosts, remoteConfigured, saveRemotePost } from './blogApi';
 import { imageSize, type ImageSize } from './imageSize';
 import { readImage } from './media';
@@ -16,7 +16,7 @@ import {
 	text
 } from './validate';
 
-export type { LocalisedPost, Post, PostGroup, PostLang, PostMeta };
+export type { Post, PostGroup, PostLang, PostMeta };
 
 // Like the API settings, a CONTENT_DIR in .env reaches the app through
 // $env/dynamic/private, not process.env, in development.
@@ -453,31 +453,29 @@ function newestDate(group: PostGroup): string {
 		.reduce((latest, date) => (date > latest ? date : latest), '');
 }
 
-/** Newest-first list in the requested language, falling back per post. */
-export async function getPostsForLocale(locale: PostLang): Promise<LocalisedPost[]> {
+/** Newest-first list of the posts that exist in the requested language. */
+export async function getPostsForLocale(locale: PostLang): Promise<PostMeta[]> {
 	const groups = await getPostGroups();
-	const fallbackLang: PostLang = locale === 'hu' ? 'en' : 'hu';
 
-	const items: LocalisedPost[] = [];
+	const posts: PostMeta[] = [];
 
 	for (const group of groups) {
 		const exact = group.posts[locale];
-		if (exact) {
-			items.push({ post: exact, fallback: false });
-			continue;
-		}
-
-		const other = group.posts[fallbackLang];
-		if (other) items.push({ post: other, fallback: true });
+		if (exact) posts.push(exact);
 	}
 
-	return items;
+	return posts;
 }
 
+/**
+ * The post for a slug and a language. When the requested language is missing,
+ * `post` is the other existing version and `post.lang` tells its language, so
+ * the caller can redirect to that version's URL.
+ */
 export async function getPost(
 	slug: string,
 	locale: PostLang
-): Promise<{ post: Post; requested: PostLang; available: PostLang[] } | null> {
+): Promise<{ post: Post; available: PostLang[] } | null> {
 	const posts = await getAllPosts();
 	const forSlug = posts.filter((post) => post.slug === slug);
 	if (forSlug.length === 0) return null;
@@ -487,10 +485,9 @@ export async function getPost(
 	const available = forSlug.map((post) => post.lang);
 
 	const exact = forSlug.find((post) => post.lang === locale);
-	if (exact) return { post: exact, requested: locale, available };
+	if (exact) return { post: exact, available };
 
-	const other = forSlug[0];
-	return { post: other, requested: locale, available };
+	return { post: forSlug[0], available };
 }
 
 /**

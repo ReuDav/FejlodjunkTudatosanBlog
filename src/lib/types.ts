@@ -25,9 +25,3 @@ export type PostGroup = {
 	posts: Partial<Record<PostLang, PostMeta>>;
 };
 
-export type LocalisedPost = {
-	/** The version shown to the reader. */
-	post: PostMeta;
-	/** True when the requested language was missing and another one is shown. */
-	fallback: boolean;
-};

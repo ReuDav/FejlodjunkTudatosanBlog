@@ -19,9 +19,14 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		error(404, 'Post not found');
 	}
 
+	// A missing translation is not a page of its own: send the reader to the
+	// existing version, with a temporary redirect in case a translation comes.
+	if (result.post.lang !== locals.locale) {
+		redirect(302, localePath(`/blog/${result.post.slug}`, result.post.lang));
+	}
+
 	return {
 		post: result.post,
-		fallback: result.post.lang !== locals.locale,
 		translations: result.available
 	};
 };

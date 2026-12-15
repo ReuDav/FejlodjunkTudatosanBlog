@@ -80,8 +80,8 @@
 			<p class="mt-4 text-muted">{tr('blog.emptyAll')}</p>
 		{:else}
 			<div class="mt-3">
-				{#each data.latest as item (item.post.slug)}
-					<PostCard post={item.post} fallback={item.fallback} />
+				{#each data.latest as post (post.slug)}
+					<PostCard post={post} />
 				{/each}
 			</div>
 		{/if}

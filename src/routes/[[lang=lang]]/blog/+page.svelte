@@ -25,8 +25,8 @@
 		<p class="text-muted">{tr('blog.empty')}</p>
 	{:else}
 		<div class="border-t border-line">
-			{#each data.posts as item (item.post.slug)}
-				<PostCard post={item.post} fallback={item.fallback} level={2} />
+			{#each data.posts as post (post.slug)}
+				<PostCard post={post} level={2} />
 			{/each}
 		</div>
 	{/if}

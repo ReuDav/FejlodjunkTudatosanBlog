@@ -62,7 +62,6 @@ const hu = {
 	'blog.publishedOn': 'Közzétéve',
 	'blog.updated': 'Frissítve',
 	'blog.tags': 'Címkék',
-	'blog.fallback': 'Ez a bejegyzés még nem érhető el magyarul, ezért angolul olvasod.',
 	'blog.count': '{count} bejegyzés',
 
 	'contact.title': 'Kapcsolat',
@@ -139,7 +138,6 @@ const en: Record<MessageKey, string> = {
 	'blog.publishedOn': 'Published',
 	'blog.updated': 'Updated',
 	'blog.tags': 'Tags',
-	'blog.fallback': 'This post is not available in English yet, so you are reading the Hungarian version.',
 	'blog.count': '{count} posts',
 
 	'contact.title': 'Contact',

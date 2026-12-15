@@ -53,12 +53,6 @@
 		{/if}
 	</header>
 
-	{#if data.fallback}
-		<p class="mb-7 rounded-md border border-accent-soft bg-accent-soft px-4 py-3 text-[0.88rem] text-[#6b3418]">
-			{tr('blog.fallback')}
-		</p>
-	{/if}
-
 	<div class="prose">
 		{@html data.post.html}
 	</div>
