@@ -2,7 +2,6 @@ import { redirect, type Handle } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { localeFromPath } from '$lib/i18n/paths';
 import { isLoggedIn } from '$lib/server/auth';
-import { rateLimit } from '$lib/server/rateLimit';
 
 // Vercel functions have a read-only filesystem, so uploads cannot persist there.
 // The admin stays available on the local Node server; on Vercel the explanation
@@ -48,14 +47,6 @@ function isAllowedWriteHost(url: URL): boolean {
 export const handle: Handle = async ({ event, resolve }) => {
 	if (READ_ONLY_HOST && event.url.pathname.startsWith('/admin')) {
 		redirect(303, ADMIN_UNAVAILABLE_PAGE);
-	}
-
-	// The one public form a script can flood; the admin actions need a session.
-	if (event.request.method === 'POST' && event.url.pathname === '/locale') {
-		const limit = rateLimit(`locale:${event.getClientAddress()}`, 20, 5 * 60_000);
-		if (!limit.allowed) {
-			return plain('Too Many Requests', 429, { 'retry-after': String(limit.retryAfter) });
-		}
 	}
 
 	// Layout loads do not run for form actions, so admin writes are gated here

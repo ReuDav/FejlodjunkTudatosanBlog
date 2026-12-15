@@ -1,14 +1,17 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { tr } from '$lib/i18n/ui';
-	import { DEFAULT_LOCALE, LOCALES } from '$lib/i18n';
+	import { DEFAULT_LOCALE, LOCALES, type Locale } from '$lib/i18n';
+	import { localePath } from '$lib/i18n/paths';
 
 	let { onopen }: { onopen?: () => void } = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
 
 	const activeLocale = $derived(page.data.locale ?? DEFAULT_LOCALE);
-	const redirectTo = $derived(page.url.pathname + page.url.search);
+	function hrefFor(locale: Locale): string {
+		return localePath(page.url.pathname, locale) + page.url.search;
+	}
 
 	function openDialog() {
 		onopen?.();
@@ -70,28 +73,24 @@
 		<ul class="flex flex-col gap-2">
 			{#each LOCALES as code (code)}
 				<li>
-					<form method="POST" action="/locale">
-						<input type="hidden" name="redirectTo" value={redirectTo} />
-						<button
-							type="submit"
-							name="locale"
-							value={code}
-							lang={code}
+					<a
+						href={hrefFor(code)}
+						hreflang={code}
+						lang={code}
 							class="flex w-full items-center gap-3 rounded-md border px-3.5 py-3 text-left text-[0.95rem] {activeLocale ===
 							code
 								? 'border-accent bg-accent-soft'
 								: 'border-line bg-paper hover:border-line-strong hover:bg-paper-soft'}"
-							aria-current={activeLocale === code ? 'true' : undefined}
-						>
+						aria-current={activeLocale === code ? 'true' : undefined}
+					>
 							<span class="min-w-7 font-mono text-[0.68rem] tracking-[0.06em] text-muted"
 								>{code.toUpperCase()}</span
 							>
 							<span class="flex-1">{code === 'hu' ? 'Magyar' : 'English'}</span>
-							{#if activeLocale === code}
-								<span class="text-[0.8rem] text-accent" aria-hidden="true">✓</span>
-							{/if}
-						</button>
-					</form>
+						{#if activeLocale === code}
+							<span class="text-[0.8rem] text-accent" aria-hidden="true">✓</span>
+						{/if}
+					</a>
 				</li>
 			{/each}
 		</ul>
