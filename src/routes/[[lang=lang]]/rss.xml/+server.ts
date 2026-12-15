@@ -29,28 +29,24 @@ function pubDate(isoDate: string): string {
 }
 
 export const GET: RequestHandler = async ({ url, params }) => {
-	// `/en/rss.xml` is the English feed; the old `?lang=en` on `/rss.xml` still
-	// works until the plan moves readers to the new URL.
-	const requested = url.searchParams.get('lang');
-	const locale: Locale = isLocale(params.lang)
-		? params.lang
-		: isLocale(requested)
-			? requested
-			: DEFAULT_LOCALE;
+	// The old `?lang=en` on `/rss.xml` moves permanently to `/en/rss.xml`, so
+	// existing subscribers keep working.
+	if (url.searchParams.has('lang')) {
+		const requested = url.searchParams.get('lang');
+		const target: Locale = isLocale(requested) ? requested : DEFAULT_LOCALE;
+		return new Response(null, {
+			status: 301,
+			headers: { location: `${url.origin}${localePath('/rss.xml', target)}` }
+		});
+	}
+
+	const locale: Locale = isLocale(params.lang) ? params.lang : DEFAULT_LOCALE;
 
 	const all = await getAllPosts();
 
-	// One item per slug: the requested language when it exists, otherwise the
-	// other translation, exactly like the blog list on the site.
-	const bySlug = new Map<string, Post>();
-	for (const post of all) {
-		const current = bySlug.get(post.slug);
-		if (!current || (post.lang === locale && current.lang !== locale)) {
-			bySlug.set(post.slug, post);
-		}
-	}
-
-	const posts = [...bySlug.values()]
+	// Only the posts that exist in the requested language, like the blog list.
+	const posts = all
+		.filter((post: Post) => post.lang === locale)
 		.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))
 		.slice(0, MAX_ITEMS);
 	const origin = url.origin;
@@ -64,7 +60,7 @@ export const GET: RequestHandler = async ({ url, params }) => {
 	);
 
 	const items = posts.map((post) => {
-		const link = new URL(`/blog/${post.slug}`, origin).href;
+		const link = origin + localePath(`/blog/${post.slug}`, locale);
 		const lines = [
 			'\t\t<item>',
 			`\t\t\t<title>${escapeXml(post.title)}</title>`,
@@ -83,7 +79,7 @@ export const GET: RequestHandler = async ({ url, params }) => {
 		'<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
 		'\t<channel>',
 		`\t\t<title>${escapeXml(`${site.name} · ${t(locale, 'site.tagline')}`)}</title>`,
-		`\t\t<link>${escapeXml(origin)}</link>`,
+		`\t\t<link>${escapeXml(origin + localePath('/', locale))}</link>`,
 		`\t\t<description>${escapeXml(t(locale, 'site.description'))}</description>`,
 		`\t\t<language>${locale}</language>`,
 		...(newestModified ? [`\t\t<lastBuildDate>${pubDate(newestModified)}</lastBuildDate>`] : []),
