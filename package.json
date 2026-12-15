@@ -17,6 +17,7 @@
     "og": "node scripts/og-cards.mjs",
     "pentest": "npm run build && node scripts/pentest.mjs",
     "start": "node serve.js",
+    "check:live": "node scripts/check-live.mjs",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
   },

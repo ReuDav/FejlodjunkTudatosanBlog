@@ -56,7 +56,13 @@ Amíg nincs egyedi domain, a `*.vercel.app` cím is működik, de a canonical é
 
 ## 5. Deploy utáni ellenőrzés
 
-A deploy után a saját domainen (a `VERCEL=1` miatt a helyi ellenőrzés nem fedi le az éles útvonalakat):
+A deploy után a saját domainen (a `VERCEL=1` miatt a helyi ellenőrzés nem fedi le az éles útvonalakat). A canonical, a `hreflang`, a sitemap és az RSS automatikus ellenőrzése egy paranccsal:
+
+```
+npm run check:live -- https://<domain>
+```
+
+A script kilépési kódja 1, ha bármelyik ellenőrzés hibás. A kézi ellenőrzések ugyanígy:
 
 - `curl -sI https://<domain>/` → 200, `content-security-policy` fejléc megvan.
 - `curl -sI https://<domain>/en` → 200; a HTML-ben `<html lang="en"`, a canonical önmagára mutat.
