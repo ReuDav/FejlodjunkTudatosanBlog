@@ -5,10 +5,22 @@ export type Project = {
 	href: string;
 	tags: string[];
 	description: Record<Locale, string>;
+	/** The link downloads a file instead of opening a page. */
+	download?: boolean;
 };
 
 /** Replace these with your own projects. */
 export const projects: Project[] = [
+	{
+		name: 'Shattered Baldurs Dungeon',
+		href: '/downloads/ShatteredBaldursDungeon.exe',
+		tags: ['.exe', 'Game', 'Windows'],
+		download: true,
+		description: {
+			hu: 'Saját készítésű játék Windowsra. Töltsd le az .exe fájlt és indítsd el.',
+			en: 'A game for Windows, made by me. Download the .exe file and run it.'
+		}
+	},
 	{
 		name: 'Tudatos Blog',
 		href: '/blog',
