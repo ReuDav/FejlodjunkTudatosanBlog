@@ -1,7 +1,9 @@
 // Checks the live deployment: status codes, <html lang>, canonical, hreflang,
-// sitemap alternates and both RSS feeds. Run after deploy:
+// sitemap alternates, both RSS feeds and the game download. Run after deploy:
 //   npm run check:live -- https://your-domain
 // Exits with 1 when any check fails, so it can gate a release.
+import { statSync } from 'node:fs';
+
 const base = (process.argv[2] ?? process.env.LIVE_URL ?? '').replace(/\/+$/, '');
 if (!base) {
 	console.error('Usage: node scripts/check-live.mjs https://your-domain');
@@ -182,6 +184,41 @@ async function checkRss() {
 	}
 }
 
+async function checkDownloads() {
+	const exePath = '/downloads/ShatteredBaldursDungeon.exe';
+
+	for (const pagePath of ['/projektek', '/en/projektek']) {
+		const { res, text } = await get(pagePath);
+		check(`${pagePath} → 200`, res.status === 200, `status ${res.status}`);
+		if (res.status !== 200) continue;
+
+		const anchors = [...text.matchAll(/<a\b[^>]*>/g)].map(([tag]) => attrsOf(tag));
+		const button = anchors.find((anchor) => anchor.href === exePath);
+		check(
+			`${pagePath} Shattered Baldurs Dungeon letöltés gomb`,
+			Boolean(button) && 'download' in button && text.includes('Shattered Baldurs Dungeon'),
+			button ? 'a download attribútum hiányzik' : 'nincs ilyen link'
+		);
+	}
+
+	let localSize = 0;
+	try {
+		localSize = statSync(new URL('../static/downloads/ShatteredBaldursDungeon.exe', import.meta.url)).size;
+	} catch {
+		// No local copy: fall back to any non-empty file.
+	}
+
+	const res = await fetch(origin + exePath, { method: 'HEAD' });
+	const length = Number(res.headers.get('content-length') ?? 0);
+	const type = res.headers.get('content-type') ?? '';
+	check(`${exePath} → 200`, res.status === 200, `status ${res.status}`);
+	check(
+		`${exePath} teljes fájl, nem HTML`,
+		!type.includes('text/html') && (localSize > 0 ? length === localSize : length > 0),
+		`content-length: ${length}, type: ${type}`
+	);
+}
+
 console.log(`Éles ellenőrzés: ${origin}\n`);
 
 await checkPage('/', 'hu');
@@ -190,6 +227,9 @@ await checkPage('/blog', 'hu');
 await checkPage('/en/blog', 'en');
 await checkPage('/rolam', 'hu');
 await checkPage('/en/rolam', 'en');
+await checkPage('/projektek', 'hu');
+await checkPage('/en/projektek', 'en');
+await checkDownloads();
 
 for (const href of [...seenAlternates].sort()) {
 	const path = href.slice(origin.length) || '/';
