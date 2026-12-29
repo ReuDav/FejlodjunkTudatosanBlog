@@ -5,8 +5,8 @@ export type Project = {
 	href: string;
 	tags: string[];
 	description: Record<Locale, string>;
-	/** The link downloads a file instead of opening a page. */
-	download?: boolean;
+	/** Files to download, one button each. The first one is the same as `href`. */
+	downloads?: { href: string; label: string }[];
 };
 
 /** Replace these with your own projects. */
@@ -14,11 +14,14 @@ export const projects: Project[] = [
 	{
 		name: 'Shattered Baldurs Dungeon',
 		href: '/downloads/ShatteredBaldursDungeon.exe',
-		tags: ['.exe', 'Game', 'Windows'],
-		download: true,
+		tags: ['Game', 'Windows', 'Linux'],
+		downloads: [
+			{ href: '/downloads/ShatteredBaldursDungeon.exe', label: 'Windows (.exe)' },
+			{ href: '/downloads/ShatteredBaldursDungeon-linux.tar.gz', label: 'Linux (.tar.gz)' }
+		],
 		description: {
-			hu: 'Saját készítésű játék Windowsra. Töltsd le az .exe fájlt és indítsd el.',
-			en: 'A game for Windows, made by me. Download the .exe file and run it.'
+			hu: 'Saját készítésű játék Windowsra és Linuxra. Windowson töltsd le az .exe fájlt és indítsd el. Linuxon (Mint 20+, Ubuntu 20.04+) csomagold ki a letöltött fájlt, és indítsd el benne a játékot.',
+			en: 'A game for Windows and Linux, made by me. On Windows, download the .exe file and run it. On Linux (Mint 20+, Ubuntu 20.04+), extract the archive and start the game inside.'
 		}
 	},
 	{

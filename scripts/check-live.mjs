@@ -185,7 +185,10 @@ async function checkRss() {
 }
 
 async function checkDownloads() {
-	const exePath = '/downloads/ShatteredBaldursDungeon.exe';
+	const files = [
+		'/downloads/ShatteredBaldursDungeon.exe',
+		'/downloads/ShatteredBaldursDungeon-linux.tar.gz'
+	];
 
 	for (const pagePath of ['/projektek', '/en/projektek']) {
 		const { res, text } = await get(pagePath);
@@ -193,30 +196,34 @@ async function checkDownloads() {
 		if (res.status !== 200) continue;
 
 		const anchors = [...text.matchAll(/<a\b[^>]*>/g)].map(([tag]) => attrsOf(tag));
-		const button = anchors.find((anchor) => anchor.href === exePath);
+		for (const path of files) {
+			const button = anchors.find((anchor) => anchor.href === path);
+			check(
+				`${pagePath} letöltés gomb: ${path}`,
+				Boolean(button) && 'download' in button && text.includes('Shattered Baldurs Dungeon'),
+				button ? 'a download attribútum hiányzik' : 'nincs ilyen link'
+			);
+		}
+	}
+
+	for (const path of files) {
+		let localSize = 0;
+		try {
+			localSize = statSync(new URL(`../static${path}`, import.meta.url)).size;
+		} catch {
+			// No local copy: fall back to any non-empty file.
+		}
+
+		const res = await fetch(origin + path, { method: 'HEAD' });
+		const length = Number(res.headers.get('content-length') ?? 0);
+		const type = res.headers.get('content-type') ?? '';
+		check(`${path} → 200`, res.status === 200, `status ${res.status}`);
 		check(
-			`${pagePath} Shattered Baldurs Dungeon letöltés gomb`,
-			Boolean(button) && 'download' in button && text.includes('Shattered Baldurs Dungeon'),
-			button ? 'a download attribútum hiányzik' : 'nincs ilyen link'
+			`${path} teljes fájl, nem HTML`,
+			!type.includes('text/html') && (localSize > 0 ? length === localSize : length > 0),
+			`content-length: ${length}, type: ${type}`
 		);
 	}
-
-	let localSize = 0;
-	try {
-		localSize = statSync(new URL('../static/downloads/ShatteredBaldursDungeon.exe', import.meta.url)).size;
-	} catch {
-		// No local copy: fall back to any non-empty file.
-	}
-
-	const res = await fetch(origin + exePath, { method: 'HEAD' });
-	const length = Number(res.headers.get('content-length') ?? 0);
-	const type = res.headers.get('content-type') ?? '';
-	check(`${exePath} → 200`, res.status === 200, `status ${res.status}`);
-	check(
-		`${exePath} teljes fájl, nem HTML`,
-		!type.includes('text/html') && (localSize > 0 ? length === localSize : length > 0),
-		`content-length: ${length}, type: ${type}`
-	);
 }
 
 console.log(`Éles ellenőrzés: ${origin}\n`);

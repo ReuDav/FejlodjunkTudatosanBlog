@@ -43,7 +43,7 @@ const hu = {
 	'projects.title': 'Projektek',
 	'projects.intro': 'Néhány dolog, amit az elmúlt időszakban építettem, fejlesztőként és tanárként.',
 	'projects.visit': 'Megnézem',
-	'projects.download': 'Letöltés (.exe)',
+	'projects.download': 'Letöltés',
 
 	'latest.title': 'Legutóbbi bejegyzések',
 	'latest.more': 'Összes bejegyzés',
@@ -117,7 +117,7 @@ const en: Record<MessageKey, string> = {
 	'projects.title': 'Projects',
 	'projects.intro': 'A few things I have built recently, as a developer and as a teacher.',
 	'projects.visit': 'Take a look',
-	'projects.download': 'Download (.exe)',
+	'projects.download': 'Download',
 
 	'latest.title': 'Latest posts',
 	'latest.more': 'All posts',

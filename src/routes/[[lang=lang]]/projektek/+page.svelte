@@ -21,7 +21,7 @@
 		<ul class="flex flex-col">
 			{#each projects as project (project.name)}
 				<li>
-					{#if project.download}
+					{#if project.downloads}
 						<div class="flex flex-col gap-1 border-b border-line py-5">
 							<span class="font-display text-[1.1rem] sm:text-[1.25rem]">{project.name}</span>
 							<span class="max-w-[42rem] text-[0.93rem] text-ink-soft"
@@ -32,8 +32,10 @@
 									<span class="tag">{tag}</span>
 								{/each}
 							</span>
-							<div class="mt-3">
-								<a class="btn" href={project.href} download>{tr('projects.download')}</a>
+							<div class="mt-3 flex flex-wrap gap-3">
+								{#each project.downloads as file (file.href)}
+									<a class="btn" href={file.href} download>{tr('projects.download')}: {file.label}</a>
+								{/each}
 							</div>
 						</div>
 					{:else}
