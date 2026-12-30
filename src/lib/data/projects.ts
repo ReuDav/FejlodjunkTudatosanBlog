@@ -20,8 +20,8 @@ export const projects: Project[] = [
 			{ href: '/downloads/ShatteredBaldursDungeon-linux.tar.gz', label: 'Linux (.tar.gz)' }
 		],
 		description: {
-			hu: 'Saját készítésű játék Windowsra és Linuxra. Windowson töltsd le az .exe fájlt és indítsd el. Linuxon (Mint 20+, Ubuntu 20.04+) csomagold ki a letöltött fájlt, és indítsd el benne a játékot.',
-			en: 'A game for Windows and Linux, made by me. On Windows, download the .exe file and run it. On Linux (Mint 20+, Ubuntu 20.04+), extract the archive and start the game inside.'
+			hu: 'Saját készítésű játék Windowsra és Linuxra. Egyetlen program: indításkor menüből választhatsz a játék és az eszközök (edzőterem, szintnéző, tárgynéző, modellszerkesztő) között. Windowson töltsd le az .exe fájlt és indítsd el. Linuxon (Mint 20+, Ubuntu 20.04+) csomagold ki a letöltött fájlt, és indítsd el benne a játékot.',
+			en: 'A game for Windows and Linux, made by me. One program: a start menu lets you pick the game or a tool (training hall, floor viewer, item viewer, model editor). On Windows, download the .exe file and run it. On Linux (Mint 20+, Ubuntu 20.04+), extract the archive and start the game inside.'
 		}
 	},
 	{
